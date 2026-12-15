@@ -196,7 +196,7 @@ form{background:var(--surface);border:1px solid var(--line);border-radius:14px;p
 <div class="toast" id="toast"></div>
 
 <script>
-let AUDIO={m:{},f:{}};fetch("audio.json?v=2026-12-15-beginner").then(r=>r.json()).then(a=>{AUDIO=a}).catch(()=>{});
+let AUDIO={m:{},f:{}};fetch("audio.json?v=2026-12-15-natural").then(r=>r.json()).then(a=>{AUDIO=a}).catch(()=>{});
 </script>
 <script>
 const BUILTIN=[
@@ -399,7 +399,7 @@ const BUILTIN=[
  ["そろそろ時間です（先生が言う）","We're running out of time.",""],
  ["もう時間です（先生が言う）","It's already time.",""],
  ["レッスン楽しかったです","I enjoyed the lesson.",""],
- ["自己紹介してください（全部言う）","Hi, I'm Shu. Nice to meet you. I'm from Japan. I live in Nagano. I run a small business. We sell Japanese trading cards online, mostly overseas. I'm learning English because I talk with customers from all over the world. I'm still a beginner in English, but I'm looking forward to learning with you. Thank you!",""],
+ ["自己紹介してください（全部言う）","Hi, I'm Shu. Nice to meet you. I'm from Japan, and I live in Nagano. I run a small business that sells Japanese trading cards online, mostly to customers overseas. I talk with customers from all over the world, so I'm learning English. I'm still a beginner, but I'm looking forward to learning with you. Thank you!",""],
  ["伝わりますか？","Does that make sense?",""],
  ["言っていること分かりますか？","Can you understand me?",""],
  ["もっといい言い方はありますか？","Is there a better way to say it?",""]
@@ -411,7 +411,7 @@ const SCENE_IDS={"intro":[200,31,1,6,2,32,3,7,33,34,9,35,10,11,8],"greet":[62,14
 const BYID={};BUILTIN.forEach(p=>BYID[p.id]=p);
 for(const k in SCENE_IDS)SCENE_IDS[k].forEach(n=>BYID["b"+n].scene=k);
 const sceneName=k=>(SCENES.find(s=>s[0]===k)||[,"",""])[2];
-const PARAS={"Hi, I'm Shu. Nice to meet you. I'm from Japan. I live in Nagano. I run a small business. We sell Japanese trading cards online, mostly overseas. I'm learning English because I talk with customers from all over the world. How about you?": [["Hi, I'm Shu. Nice to meet you.", "こんにちは、シュウです。はじめまして。"], ["I'm from Japan. I live in Nagano.", "日本出身で、長野に住んでいます。"], ["I run a small business. We sell Japanese trading cards online, mostly overseas.", "小さな会社をやっていて、日本のトレカをネットで、主に海外に売っています。"], ["I'm learning English because I talk with customers from all over the world.", "世界中のお客さんと話すので英語を勉強しています。"], ["How about you?", "あなたは？"]], "Hi, I'm Shu. Nice to meet you. I'm from Japan. I live in Nagano. I run a small business. We sell Japanese trading cards online, mostly overseas. I'm learning English because I talk with customers from all over the world. I'm still a beginner in English, but I'm looking forward to learning with you. Thank you!": [["Hi, I'm Shu. Nice to meet you.", "こんにちは、シュウです。はじめまして。"], ["I'm from Japan. I live in Nagano.", "日本出身で、長野に住んでいます。"], ["I run a small business. We sell Japanese trading cards online, mostly overseas.", "小さな会社をやっていて、日本のトレカをネットで、主に海外に売っています。"], ["I'm learning English because I talk with customers from all over the world.", "世界中のお客さんと話すので英語を勉強しています。"], ["I'm still a beginner in English, but I'm looking forward to learning with you. Thank you!", "英語はまだ初心者ですが、よろしくお願いします！"]]};
+const PARAS={"Hi, I'm Shu. Nice to meet you. I'm from Japan. I live in Nagano. I run a small business. We sell Japanese trading cards online, mostly overseas. I'm learning English because I talk with customers from all over the world. How about you?": [["Hi, I'm Shu. Nice to meet you.", "こんにちは、シュウです。はじめまして。"], ["I'm from Japan. I live in Nagano.", "日本出身で、長野に住んでいます。"], ["I run a small business. We sell Japanese trading cards online, mostly overseas.", "小さな会社をやっていて、日本のトレカをネットで、主に海外に売っています。"], ["I'm learning English because I talk with customers from all over the world.", "世界中のお客さんと話すので英語を勉強しています。"], ["How about you?", "あなたは？"]], "Hi, I'm Shu. Nice to meet you. I'm from Japan, and I live in Nagano. I run a small business that sells Japanese trading cards online, mostly to customers overseas. I talk with customers from all over the world, so I'm learning English. I'm still a beginner, but I'm looking forward to learning with you. Thank you!": [["Hi, I'm Shu. Nice to meet you.", "こんにちは、シュウです。はじめまして。"], ["I'm from Japan, and I live in Nagano.", "日本出身で、長野に住んでいます。"], ["I run a small business that sells Japanese trading cards online, mostly to customers overseas.", "日本のトレカをネットで、主に海外のお客さんに売る小さな会社をやっています。"], ["I talk with customers from all over the world, so I'm learning English.", "世界中のお客さんと話すので、英語を勉強しています。"], ["I'm still a beginner, but I'm looking forward to learning with you. Thank you!", "まだ初心者ですが、よろしくお願いします！"]]};
 
 const ICON={
  play:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4z" fill="currentColor"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg>',
@@ -705,7 +705,7 @@ $("addform").addEventListener("submit",e=>{
 });
 function renderAll(){renderProgress();renderList();if(!$("v-practice").hidden){buildDeck();renderCard()}}
 
-const BUILD="2026-12-15-split";
+const BUILD="2026-12-15-natural";
 fetch("version.txt?t="+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.text():"").then(v=>{v=v.trim();if(v&&v!==BUILD&&!location.search.includes(encodeURIComponent(v)))location.replace(location.pathname+"?v="+encodeURIComponent(v))}).catch(()=>{});
 loadLocal();applySettings();loadVoices();
 if("speechSynthesis" in window)speechSynthesis.addEventListener?.("voiceschanged",()=>{loadVoices();applySettings()});
