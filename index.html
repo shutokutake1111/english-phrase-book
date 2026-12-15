@@ -533,6 +533,7 @@ function judge(said,ans){
 
 /* practice */
 let rec=null;const RANK={o:2,tri:1,x:0};
+const IOS_APP=/iPhone|iPad|iPod/.test(navigator.userAgent)&&(navigator.standalone||matchMedia("(display-mode: standalone)").matches);
 let pmode="todo",pkind="say",pscene="all",deck=[],pos=0,revealed=false,repDone=0,judged=null;
 function buildDeck(){
   let src=all();
@@ -573,7 +574,7 @@ function renderCard(){
     const inp=h("input",{id:"p-say",class:"say",lang:"en",autocapitalize:"off",autocomplete:"off",autocorrect:"off",spellcheck:"false",enterkeyhint:"done",placeholder:"キーボードの🎤で英語を言う"});
     const doJudge=()=>{const v=inp.value.trim();if(!v){toast("英語を言うか入力してください");inp.focus();return}judged=judgeBest([v],p);revealed=true;renderCard();playReps(judged.ans)};
     inp.addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.isComposing){e.preventDefault();doJudge()}});
-    const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+    const SR=IOS_APP?null:(window.SpeechRecognition||window.webkitSpeechRecognition);
     let mic=null;
     if(SR){
       mic=h("button",{class:"btn mic",type:"button"},"🎤 話す");
@@ -648,7 +649,7 @@ $("addform").addEventListener("submit",e=>{
 });
 function renderAll(){renderProgress();renderList();if(!$("v-practice").hidden){buildDeck();renderCard()}}
 
-const BUILD="2026-12-15-origin";
+const BUILD="2026-12-15-dictation";
 fetch("version.txt?t="+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.text():"").then(v=>{v=v.trim();if(v&&v!==BUILD&&!location.search.includes(encodeURIComponent(v)))location.replace(location.pathname+"?v="+encodeURIComponent(v))}).catch(()=>{});
 loadLocal();applySettings();loadVoices();
 if("speechSynthesis" in window)speechSynthesis.addEventListener?.("voiceschanged",()=>{loadVoices();applySettings()});
