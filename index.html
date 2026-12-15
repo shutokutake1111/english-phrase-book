@@ -534,6 +534,56 @@ function judge(said,ans){
 /* practice */
 let rec=null;const RANK={o:2,tri:1,x:0};
 const IOS_APP=/iPhone|iPad|iPod/.test(navigator.userAgent)&&(navigator.standalone||matchMedia("(display-mode: standalone)").matches);
+/* on-device speech recognition (Whisper) for iPhone, where the browser's own recognition stalls */
+const USE_WHISPER=/iPhone|iPad|iPod/.test(navigator.userAgent)||/asr=whisper/.test(location.search);
+let asrP=null;const asrFiles={};let asrPct=0;const asrListeners=new Set();
+function loadASR(){
+  if(!asrP)asrP=(async()=>{
+    const T=await import("https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.3.2/dist/transformers.min.js");
+    T.env.allowLocalModels=false;
+    return await T.pipeline("automatic-speech-recognition","Xenova/whisper-tiny.en",{dtype:"q8",device:"wasm",progress_callback:e=>{
+      if(e.status==="progress"&&e.total){asrFiles[e.file]=[e.loaded,e.total];let a=0,b=0;for(const k in asrFiles){a+=asrFiles[k][0];b+=asrFiles[k][1]}asrPct=Math.floor(a/b*100);asrListeners.forEach(f=>f(asrPct))}
+    }});
+  })().catch(e=>{asrP=null;throw e});
+  return asrP;
+}
+async function toPCM(blob){
+  const AC=window.AudioContext||window.webkitAudioContext;const ac=new AC();
+  const ab=await ac.decodeAudioData(await blob.arrayBuffer());try{ac.close()}catch(e){}
+  const off=new OfflineAudioContext(1,Math.max(1,Math.ceil(ab.duration*16000)),16000);
+  const src=off.createBufferSource();src.buffer=ab;src.connect(off.destination);src.start();
+  return (await off.startRendering()).getChannelData(0);
+}
+async function transcribe(blob){const asr=await loadASR();const out=await asr(await toPCM(blob));return (out&&out.text||"").replace(/\[[^\]]*\]|\([^)]*\)/g,"").trim()}
+let recState=null;
+function whisperMic(onText){
+  const mic=h("button",{class:"btn mic",type:"button"},"🎤 話す");
+  const label=t=>{if(mic.isConnected)mic.textContent=t};
+  mic.addEventListener("click",async()=>{
+    if(mic.dataset.busy)return;
+    if(recState){const r=recState;recState=null;mic.classList.remove("on");mic.dataset.busy="1";label("文字にしています…");
+      r.mr.onstop=async()=>{r.stream.getTracks().forEach(t=>t.stop());clearTimeout(r.timer);
+        try{
+          if(!asrP||asrPct<100){const f=p=>label("準備中… "+p+"%（初回のみ）");asrListeners.add(f);await loadASR();asrListeners.delete(f);label("文字にしています…")}
+          const text=await transcribe(new Blob(r.chunks,{type:r.mr.mimeType||"audio/mp4"}));
+          delete mic.dataset.busy;
+          if(!text){label("🎤 話す");toast("声が聞き取れませんでした");return}
+          onText(text);
+        }catch(e){delete mic.dataset.busy;label("🎤 話す");toast("文字にできませんでした。通信を確認してください")}
+      };
+      r.mr.stop();return}
+    stopAll();
+    try{
+      const stream=await navigator.mediaDevices.getUserMedia({audio:true});
+      const mr=new MediaRecorder(stream);const r={mr,stream,chunks:[]};
+      mr.ondataavailable=e=>{if(e.data&&e.data.size)r.chunks.push(e.data)};
+      mr.start();recState=r;mic.classList.add("on");label("話してください（終わったらタップ）");
+      r.timer=setTimeout(()=>{if(recState===r)mic.click()},20000);
+      loadASR().catch(()=>{});
+    }catch(e){toast("マイクの使用を許可してください")}
+  });
+  return mic;
+}
 let pmode="todo",pkind="say",pscene="all",deck=[],pos=0,revealed=false,repDone=0,judged=null;
 function buildDeck(){
   let src=all();
@@ -574,7 +624,7 @@ function renderCard(){
     const inp=h("input",{id:"p-say",class:"say",lang:"en",autocapitalize:"off",autocomplete:"off",autocorrect:"off",spellcheck:"false",enterkeyhint:"done",placeholder:"キーボードの🎤で英語を言う"});
     const doJudge=()=>{const v=inp.value.trim();if(!v){toast("英語を言うか入力してください");inp.focus();return}judged=judgeBest([v],p);revealed=true;renderCard();playReps(judged.ans)};
     inp.addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.isComposing){e.preventDefault();doJudge()}});
-    const SR=IOS_APP?null:(window.SpeechRecognition||window.webkitSpeechRecognition);
+    const SR=USE_WHISPER?null:(window.SpeechRecognition||window.webkitSpeechRecognition);
     let mic=null;
     if(SR){
       mic=h("button",{class:"btn mic",type:"button"},"🎤 話す");
@@ -593,9 +643,12 @@ function renderCard(){
         try{rec.start()}catch(err){rec=null;toast("マイクを開始できませんでした")}
       });
       inp.placeholder="🎤で話すか、ここに入力";
+    }else if(USE_WHISPER&&navigator.mediaDevices&&window.MediaRecorder){
+      mic=whisperMic(text=>{inp.value=text;judged=judgeBest([text],p);revealed=true;renderCard();playReps(judged.ans)});
+      inp.placeholder="🎤で話すか、ここに入力";
     }
     C.append(h("div",{class:"grow"}),mic,inp,
-      h("div",{class:"btns"},h("button",{class:"btn"+(SR?"":" pri"),onclick:doJudge},"判定する"),h("button",{class:"btn",onclick:()=>{judged=null;revealed=true;renderCard();playReps(cands(p)[0])}},"答えを見る・聞く")));
+      h("div",{class:"btns"},h("button",{class:"btn"+(mic?"":" pri"),onclick:doJudge},"判定する"),h("button",{class:"btn",onclick:()=>{judged=null;revealed=true;renderCard();playReps(cands(p)[0])}},"答えを見る・聞く")));
     if(isR)setTimeout(()=>say(p.en),150);
   }else{
     if(judged){
@@ -616,12 +669,12 @@ function renderCard(){
     drawReps();
   }
 }
-function next(){stopAll();if(rec){rec.onend=null;rec.abort();rec=null}pos++;revealed=false;judged=null;renderCard()}
+function next(){stopAll();if(recState){try{recState.mr.onstop=()=>recState&&0;recState.mr.stop();recState.stream.getTracks().forEach(t=>t.stop())}catch(e){}recState=null}if(rec){rec.onend=null;rec.abort();rec=null}pos++;revealed=false;judged=null;renderCard()}
 
 /* tabs & controls */
 function show(tab){
   for(const t of ["list","practice","add"]){$("v-"+t).hidden=t!==tab;$("t-"+t).setAttribute("aria-selected",String(t===tab))}
-  if(tab==="practice"){buildDeck();renderCard()}else{stopAll()}
+  if(tab==="practice"){buildDeck();renderCard();if(USE_WHISPER)loadASR().catch(()=>{})}else{stopAll()}
   if(tab==="list")renderList();
 }
 document.querySelectorAll(".tabs button").forEach(b=>b.addEventListener("click",()=>show(b.dataset.tab)));
@@ -649,7 +702,7 @@ $("addform").addEventListener("submit",e=>{
 });
 function renderAll(){renderProgress();renderList();if(!$("v-practice").hidden){buildDeck();renderCard()}}
 
-const BUILD="2026-12-15-dictation";
+const BUILD="2026-12-15-whisper";
 fetch("version.txt?t="+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.text():"").then(v=>{v=v.trim();if(v&&v!==BUILD&&!location.search.includes(encodeURIComponent(v)))location.replace(location.pathname+"?v="+encodeURIComponent(v))}).catch(()=>{});
 loadLocal();applySettings();loadVoices();
 if("speechSynthesis" in window)speechSynthesis.addEventListener?.("voiceschanged",()=>{loadVoices();applySettings()});
