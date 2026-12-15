@@ -106,6 +106,14 @@ form{background:var(--surface);border:1px solid var(--line);border-radius:14px;p
 #f-en{font-family:var(--f-en);font-weight:700;font-size:17px}
 .inrow{display:flex;gap:8px}
 .inrow input{flex:1;min-width:0}
+.sh{padding:9px 14px;background:var(--soft);color:var(--navy);font-weight:700;font-size:13px;border-top:1px solid var(--line)}
+.sh:first-child{border-top:0}
+.ab{display:flex;gap:8px;align-items:flex-start}
+.ab>.txt{flex:1}
+.who{flex:none;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-family:var(--f-mono);font-size:11px;font-weight:700;background:var(--accent);color:var(--accent-fg);margin-top:3px}
+.who.b{background:var(--red);color:#fff}
+.re .rh{display:flex;gap:6px;align-items:center}
+.card .ab .en{font-size:19px}
 .toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--fg);color:var(--bg);padding:10px 18px;border-radius:999px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:20}
 .toast.show{opacity:1}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
@@ -128,11 +136,11 @@ form{background:var(--surface);border:1px solid var(--line);border-radius:14px;p
   </nav>
 
   <section id="v-list">
+    <div class="chips" id="scenes" style="margin-bottom:10px"></div>
     <div class="chips" id="filters" style="margin-bottom:12px">
       <button class="chip" data-f="all" aria-pressed="true">すべて</button>
       <button class="chip" data-f="todo" aria-pressed="false">未習得</button>
       <button class="chip" data-f="done" aria-pressed="false">覚えた</button>
-      <button class="chip" data-f="mine" aria-pressed="false">自分で追加</button>
       <button class="chip end" id="show-re" aria-pressed="true">返し方</button>
       <button class="chip" id="hide-en" aria-pressed="false">英語を隠す</button>
     </div>
@@ -141,10 +149,14 @@ form{background:var(--surface);border:1px solid var(--line);border-radius:14px;p
 
   <section id="v-practice" hidden>
     <div style="display:flex;flex-direction:column;gap:14px">
+      <div class="chips" id="pkinds">
+        <button class="chip" data-k="say" aria-pressed="true">言う練習</button>
+        <button class="chip" data-k="reply" aria-pressed="false">受け答え練習</button>
+      </div>
+      <div class="chips" id="pscenes"></div>
       <div class="chips" id="pfilters">
         <button class="chip" data-p="todo" aria-pressed="true">未習得から</button>
         <button class="chip" data-p="all" aria-pressed="false">全部</button>
-        <button class="chip" data-p="mine" aria-pressed="false">自分で追加</button>
       </div>
       <div class="card" id="card"></div>
       <div class="settings">
@@ -238,6 +250,11 @@ const BUILTIN=[
 ].map((p,i)=>({id:"b"+(i+1),jp:p[0],en:p[1],pat:p[2]}));
 const REPLIES=[[["I'm Shu. You?", "シュウです。きみは？"], ["It's Shu. Nice to meet you.", "シュウです。よろしく。"]], [["Japan. How about you?", "日本だよ。きみは？"], ["I'm from Tokyo, actually.", "東京出身なんだ。"]], [["I live in Tokyo.", "東京に住んでるよ。"], ["Just outside Tokyo.", "東京のちょっと外。"]], [["Good, thanks. You?", "元気だよ、ありがとう。そっちは？"], ["Not bad. How about you?", "まあまあかな。きみは？"]], [["I'm good too.", "私も元気だよ。"], ["Same here.", "こっちも同じ。"]], [["Nice to meet you too.", "こちらこそ、よろしく。"], ["You too!", "こちらこそ！"]], [["I run a small online business.", "小さなネットのお店をやってるよ。"], ["I sell stuff on eBay.", "eBayで物を売ってるんだ。"]], [["Just a little.", "ほんの少しだけ。"], ["Not really, sorry.", "あんまり。ごめんね。"]], [["For work, mostly.", "だいたい仕事のためかな。"], ["I just want to travel more.", "もっと旅行したくて。"]], [["Oh nice! Where to?", "いいね！どこに行きたいの？"], ["That's cool.", "それいいね。"]], [["Just a few months.", "まだ数か月だよ。"], ["On and off for years, honestly.", "正直、何年もやったりやめたりしてる。"]], [["I'm really into trading cards.", "トレカにハマってるんだ。"], ["Not much, honestly. Mostly work!", "正直あんまりない。ほぼ仕事！"]], [["Yeah, once!", "うん、1回あるよ！"], ["No, never. I'd love to, though.", "ないんだ。でも行ってみたい。"]], [["Sure, go ahead.", "どうぞ。"], ["Sorry, it's taken.", "ごめん、そこ空いてないんだ。"]], [["Just yesterday.", "昨日着いたばかり。"], ["A couple of days ago.", "2、3日前だよ。"]], [["I love it!", "大好き！"], ["Not really.", "あんまり。"]], [["It means really great.", "すごくいい、って意味だよ。"], ["Like, super cool.", "めっちゃいい、みたいな感じ。"]], [["A little.", "ちょっとだけ。"], ["Not really, haha.", "あんまり、はは。"]], [["Yeah, just over there.", "うん、すぐそこだよ。"], ["Down the hall on the left.", "廊下の先の左だよ。"]], [["Sure, no problem.", "うん、いいよ。"], ["Oh, sorry. I'll slow down.", "あ、ごめん。ゆっくり話すね。"]], [["It's twenty bucks.", "20ドルだよ。"], ["That one's on sale. Ten dollars.", "それはセール中で10ドルです。"]], [["It's about a five-minute walk.", "歩いて5分くらいだよ。"], ["Just go straight down this street.", "この道をまっすぐ行けばいいよ。"]], [["Your best bet is the train.", "電車が一番いいよ。"], ["Just grab a taxi. It's easier.", "タクシー使いなよ。そのほうが楽。"]], [["The number five.", "5番だよ。"], ["That one, right there.", "あれだよ、あそこの。"]], [["Oh, that's my friend Ken.", "ああ、友達のケンだよ。"], ["No idea.", "さあ、分からない。"]], [["It's almost three.", "もうすぐ3時。"], ["Quarter to five.", "5時15分前だよ。"]], [["The burger's really good here.", "ここはハンバーガーがすごくおいしいよ。"], ["Honestly, everything's good.", "正直、どれもおいしいよ。"]], [["Sure. Anything else?", "かしこまりました。他には？"], ["Good choice!", "いい選択ですね！"]], [["Sure, I'll be right back.", "はい、すぐお持ちします。"], ["Together or separate?", "ご一緒ですか、別々ですか？"]], [["Sure! Say cheese.", "いいよ！はい、チーズ。"], ["Of course. One, two, three!", "もちろん。いち、に、さん！"]], [["Hi Shu, I'm Alex.", "やあシュウ、アレックスです。"], ["Nice to meet you too!", "こちらこそよろしく！"]], [["Oh, cool! I've always wanted to go.", "いいね！ずっと行ってみたかったんだ。"], ["Nice. Which part of Tokyo?", "いいね。東京のどのあたり？"]], [["Oh really? What kind of business?", "へえ、どんな会社？"], ["That's cool. Are you the boss?", "すごいね。社長なの？"]], [["Like Pokémon cards?", "ポケカとか？"], ["That sounds interesting!", "面白そうだね！"]], [["That makes sense.", "なるほどね。"], ["Your English is already good!", "もう英語上手だよ！"]], [["Pretty good. You?", "いい感じ。そっちは？"], ["Not bad, thanks.", "まあまあだよ、ありがとう。"]], [["I'm good, thanks.", "元気だよ、ありがとう。"], ["Busy, but good.", "忙しいけど元気。"]], [["Yeah, it was great.", "うん、最高だった。"], ["You should try it!", "やってみなよ！"]], [["Yeah, I'm serious!", "うん、本気だよ！"], ["I know, right?", "でしょ？"]], [["Does that make sense?", "わかった？"], ["Yeah, it's a bit confusing.", "うん、ちょっとややこしいよね。"]], [["Right?", "だよね？"], ["Glad we agree.", "意見が合ってよかった。"]], [["I mean it's really popular.", "すごく人気があるってこと。"], ["Sorry, let me explain.", "ごめん、説明するね。"]], [["You too! See you next time.", "こちらこそ！またね。"], ["Same here. Take care!", "こちらこそ。元気でね！"]], [["I said, where are you from?", "出身はどこって聞いたんだ。"], ["Oh, never mind.", "あ、なんでもない。"]], [["Sure, sorry about that.", "もちろん、ごめんね。"], ["Of course. No problem.", "もちろん。大丈夫だよ。"]], [["We call it a \"rice ball.\"", "ライスボールって言うよ。"], ["Hmm, I'm not sure.", "うーん、わからないな。"]], [["Take your time.", "ゆっくりでいいよ。"], ["No rush.", "急がなくていいよ。"]], [["Just try. I'll help.", "言ってみて。手伝うよ。"], ["Can you describe it?", "説明してみて？"]], [["Yes, exactly.", "うん、そのとおり。"], ["No, I mean next week.", "いや、来週のこと。"]], [["Don't worry, you're doing great.", "大丈夫、上手だよ。"], ["No problem at all.", "全然問題ないよ。"]], [["No worries. I said Saturday.", "大丈夫。土曜日って言ったんだ。"], ["Let me say it again.", "もう一回言うね。"]], [["Oh, you'd love it there.", "きっと気に入るよ。"], ["Which city?", "どの街？"]], [["You should! It's so fun.", "やりなよ！すごく楽しいよ。"], ["Me too!", "私も！"]], [["Nice! It's a good hobby.", "いいね！いい趣味だよ。"], ["I play too. Let's go sometime.", "私もやるよ。今度行こう。"]], [["Me too! What's your favorite?", "私も！何が一番好き？"], ["Have you been to Korea?", "韓国に行ったことある？"]], [["Oh, where do you go?", "へえ、どこに行くの？"], ["That sounds relaxing.", "癒やされそう。"]], [["Thanks! I'm glad you like it.", "ありがとう！気に入ってくれてよかった。"], ["Really? I'm not so sure.", "本当に？どうかなあ。"]], [["Lucky you! How was it?", "いいなあ！どうだった？"], ["I've never been there.", "私は行ったことないな。"]], [["You should try it in Nagano!", "長野でやってみなよ！"], ["Me neither.", "私もない。"]], [["Wow, that's healthy.", "へえ、健康的だね。"], ["I should do that too.", "私も行かなきゃ。"]], [["I usually just relax at home.", "ふだんは家でのんびりしてる。"], ["I go hiking a lot.", "よくハイキングに行くよ。"]]];
 BUILTIN.forEach((p,i)=>p.re=REPLIES[i]);
+const SCENES=[["intro","自己紹介","自己紹介"],["aizuchi","フレーズ（あいさつ・相づちのとき）","あいさつ・相づち"],["free","フレーズ（フリートークのとき）","フリートーク"],["trouble","フレーズ（困ったとき）","困ったとき"],["travel","フレーズ（旅行・お店のとき）","旅行・お店"],["mine","自分で追加","自分で追加"]];
+const SCENE_IDS={intro:[31,1,6,2,32,3,7,33,34,9,35,10,11,8],aizuchi:[4,5,36,37,38,39,40,41,43],free:[12,13,16,18,15,25,52,53,54,55,56,57,58,59,60,61],trouble:[44,20,51,45,17,42,46,47,48,49,50],travel:[14,19,21,22,23,24,26,27,28,29,30]};
+const BYID={};BUILTIN.forEach(p=>BYID[p.id]=p);
+for(const k in SCENE_IDS)SCENE_IDS[k].forEach(n=>BYID["b"+n].scene=k);
+const sceneName=k=>(SCENES.find(s=>s[0]===k)||[,"",""])[2];
 
 const ICON={
  play:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4z" fill="currentColor"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg>',
@@ -254,7 +271,7 @@ function merge(s){store={custom:Array.isArray(s.custom)?s.custom:[],mastered:s.m
 function save(){
   try{localStorage.setItem(LS,JSON.stringify(store))}catch(e){}
 }
-const all=()=>BUILTIN.concat(store.custom);
+const all=()=>{const o=[];for(const [k] of SCENES){if(k==="mine")store.custom.forEach(c=>{c.scene="mine";o.push(c)});else SCENE_IDS[k].forEach(n=>o.push(BYID["b"+n]))}return o};
 const $=id=>document.getElementById(id);
 function h(tag,attrs,...kids){const e=document.createElement(tag);for(const k in attrs||{}){if(k==="html")e.innerHTML=attrs[k];else if(k.startsWith("on"))e.addEventListener(k.slice(2),attrs[k]);else e.setAttribute(k,attrs[k])}for(const c of kids)if(c!=null)e.append(c);return e}
 function toast(t){const el=$("toast");el.textContent=t;el.classList.add("show");clearTimeout(toast.t);toast.t=setTimeout(()=>el.classList.remove("show"),1800)}
@@ -303,31 +320,37 @@ function renderProgress(){
 }
 
 /* list */
-let filter="all",hideEn=false;
+let filter="all",hideEn=false,scene="all",showRe=true;
 function reBlock(p){
   if(!p.re||!p.re.length)return null;
-  const b=h("div",{class:"re"},h("div",{class:"rh"},"返し方"));
+  const b=h("div",{class:"re"},h("div",{class:"rh"},h("span",{class:"who b"},"B"),"返し方"));
   for(const [en,jp] of p.re)b.append(h("div",{class:"ri"},h("button",{class:"ib play sm","aria-label":"返し方の発音を聞く",html:ICON.play,onclick:()=>say(en)}),h("div",{},h("div",{class:"ren",lang:"en"},en),h("div",{class:"rjp"},jp))));
   return b;
 }
-let showRe=true;
+function row(p,i){
+  const en=h("div",{class:"en"+(hideEn?" hide":""),lang:"en",title:hideEn?"タップで表示":""},p.en);
+  if(hideEn)en.addEventListener("click",()=>en.classList.toggle("hide"));
+  const on=!!store.mastered[p.id];
+  return h("div",{class:"row"},
+    h("div",{class:"no"},String(i+1).padStart(2,"0")),
+    h("div",{class:"txt"},h("div",{class:"ab"},h("span",{class:"who"},"A"),h("div",{class:"txt"},h("div",{class:"jp"},p.jp),en,p.pat?h("div",{class:"pat",lang:"en"},p.pat):null)),showRe?reBlock(p):null),
+    h("div",{class:"acts"},
+      h("button",{class:"ib play","aria-label":"発音を聞く",html:ICON.play,onclick:()=>say(p.en)}),
+      h("button",{class:"ib"+(on?" on":""),"aria-label":on?"覚えたを外す":"覚えた","aria-pressed":String(on),html:ICON.check,onclick:()=>{toggleMastered(p.id)}}),
+      p.id[0]==="c"?h("button",{class:"ib del","aria-label":"削除",html:ICON.del,onclick:e=>confirmDelete(e.currentTarget,p)}):null));
+}
 function renderList(){
   const L=$("list");L.innerHTML="";
-  const items=all().map((p,i)=>({p,i})).filter(({p})=>filter==="all"||(filter==="todo"&&!store.mastered[p.id])||(filter==="done"&&store.mastered[p.id])||(filter==="mine"&&p.id[0]==="c"));
-  if(!items.length){L.append(h("div",{class:"empty"},filter==="mine"?"まだありません。「追加」タブから自分のフレーズを入れられます。":"該当するフレーズはありません。"));return}
-  for(const {p,i} of items){
-    const en=h("div",{class:"en"+(hideEn?" hide":""),lang:"en",title:hideEn?"タップで表示":""},p.en);
-    if(hideEn)en.addEventListener("click",()=>en.classList.toggle("hide"));
-    const on=!!store.mastered[p.id];
-    L.append(h("div",{class:"row"},
-      h("div",{class:"no"},String(i+1).padStart(2,"0")),
-      h("div",{class:"txt"},h("div",{class:"jp"},p.jp),en,p.pat?h("div",{class:"pat",lang:"en"},p.pat):null,showRe?reBlock(p):null),
-      h("div",{class:"acts"},
-        h("button",{class:"ib play","aria-label":"発音を聞く",html:ICON.play,onclick:()=>say(p.en)}),
-        h("button",{class:"ib"+(on?" on":""),"aria-label":on?"覚えたを外す":"覚えた","aria-pressed":String(on),html:ICON.check,onclick:()=>{toggleMastered(p.id)}}),
-        p.id[0]==="c"?h("button",{class:"ib del","aria-label":"削除",html:ICON.del,onclick:e=>confirmDelete(e.currentTarget,p)}):null)
-    ));
+  const ok=p=>filter==="all"||(filter==="todo"&&!store.mastered[p.id])||(filter==="done"&&store.mastered[p.id]);
+  const list=all();let any=false;
+  for(const [k,name] of SCENES){
+    if(scene!=="all"&&scene!==k)continue;
+    const items=list.filter(p=>p.scene===k&&ok(p));
+    if(!items.length)continue;any=true;
+    L.append(h("div",{class:"sh"},name));
+    items.forEach((p,i)=>L.append(row(p,i)));
   }
+  if(!any)L.append(h("div",{class:"empty"},scene==="mine"?"まだありません。「追加」タブから自分のフレーズを入れられます。":"該当するフレーズはありません。"));
 }
 function toggleMastered(id){if(store.mastered[id])delete store.mastered[id];else store.mastered[id]=Date.now();save();renderProgress();renderList()}
 function confirmDelete(btn,p){
@@ -355,13 +378,16 @@ function judge(said,ans){
 
 /* practice */
 let rec=null;const RANK={o:2,tri:1,x:0};
-let pmode="todo",deck=[],pos=0,revealed=false,repDone=0,judged=null;
+let pmode="todo",pkind="say",pscene="all",deck=[],pos=0,revealed=false,repDone=0,judged=null;
 function buildDeck(){
   let src=all();
+  if(pscene!=="all")src=src.filter(p=>p.scene===pscene);
   if(pmode==="todo")src=src.filter(p=>!store.mastered[p.id]);
-  if(pmode==="mine")src=src.filter(p=>p.id[0]==="c");
-  deck=src.slice().sort(()=>Math.random()-.5);pos=0;revealed=false;
+  if(pkind==="reply")src=src.filter(p=>p.re&&p.re.length);
+  deck=src.slice().sort(()=>Math.random()-.5);pos=0;revealed=false;judged=null;
 }
+const cands=p=>pkind==="reply"?p.re.map(r=>r[0]):[p.en];
+function judgeBest(alts,p){let best=null;for(const t of alts)for(const c of cands(p)){const j=judge(t,c);j.ans=c;if(!best||RANK[j.mark]>RANK[best.mark]||(j.mark===best.mark&&j.score>best.score))best=j}return best}
 async function playReps(text){
   stopAll();const t=playToken;repDone=0;drawReps();
   const n=+store.settings.reps;
@@ -373,8 +399,10 @@ async function playReps(text){
   }
 }
 function drawReps(){const r=$("reps");if(!r)return;[...r.children].forEach((d,i)=>d.classList.toggle("done",i<repDone))}
+function aLine(p){return h("div",{class:"ab"},h("span",{class:"who"},"A"),h("div",{class:"txt"},h("div",{class:"en",lang:"en"},p.en),h("div",{class:"jp"},p.jp)),h("button",{class:"ib play sm","aria-label":"Aを聞く",html:ICON.play,onclick:()=>say(p.en)}))}
 function renderCard(){
   const C=$("card");C.innerHTML="";
+  const isR=pkind==="reply";
   if(!deck.length){
     C.append(h("div",{class:"q"},pmode==="todo"?"未習得のフレーズはありません 🎉":"このグループにフレーズがありません"),
       h("div",{class:"jp"},pmode==="todo"?"「全部」で復習するか、「追加」タブで新しいフレーズを入れましょう。":"「追加」タブからフレーズを入れられます。"));return}
@@ -382,12 +410,13 @@ function renderCard(){
     C.append(h("div",{class:"q"},"1周おわりました"),h("div",{class:"jp"},deck.length+" フレーズを練習しました。"),h("div",{class:"grow"}),
       h("div",{class:"btns"},h("button",{class:"btn pri",onclick:()=>{buildDeck();renderCard()}},"もう1周")));return}
   const p=deck[pos];
-  C.append(h("div",{class:"cnt"},h("span",{},(pos+1)+" / "+deck.length),h("span",{},store.mastered[p.id]?"覚えた":"未習得")),
-    h("div",{class:"q"},p.jp));
+  C.append(h("div",{class:"cnt"},h("span",{},(pos+1)+" / "+deck.length),h("span",{},sceneName(p.scene)+"・"+(store.mastered[p.id]?"覚えた":"未習得"))));
+  if(isR)C.append(aLine(p));
   if(!revealed){
-    if(p.pat)C.append(h("div",{class:"pat",lang:"en"},"ヒント："+p.pat));
+    if(isR)C.append(h("div",{class:"ab"},h("span",{class:"who b"},"B"),h("div",{class:"txt"},h("div",{class:"q"},p.re[0][1]),h("div",{class:"jp"},"Bになって英語で返す（もう1つの返し方でも◯）"))));
+    else{C.append(h("div",{class:"q"},p.jp));if(p.pat)C.append(h("div",{class:"pat",lang:"en"},"ヒント："+p.pat))}
     const inp=h("input",{id:"p-say",class:"say",lang:"en",autocapitalize:"off",autocomplete:"off",autocorrect:"off",spellcheck:"false",enterkeyhint:"done",placeholder:"キーボードの🎤で英語を言う"});
-    const doJudge=()=>{const v=inp.value.trim();if(!v){toast("英語を言うか入力してください");inp.focus();return}judged=judge(v,p.en);revealed=true;renderCard();playReps(p.en)};
+    const doJudge=()=>{const v=inp.value.trim();if(!v){toast("英語を言うか入力してください");inp.focus();return}judged=judgeBest([v],p);revealed=true;renderCard();playReps(judged.ans)};
     inp.addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.isComposing){e.preventDefault();doJudge()}});
     const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
     let mic=null;
@@ -401,10 +430,7 @@ function renderCard(){
         rec.onresult=e=>{
           const r=e.results[e.results.length-1];
           inp.value=[...e.results].map(x=>x[0].transcript).join(" ");
-          if(r.isFinal){
-            let best=null;for(const alt of r){const j=judge(alt.transcript,p.en);if(!best||RANK[j.mark]>RANK[best.mark]||(j.mark===best.mark&&j.score>best.score))best=j}
-            rec.onend=null;rec=null;judged=best;revealed=true;renderCard();playReps(p.en);
-          }
+          if(r.isFinal){rec.onend=null;rec=null;judged=judgeBest([...r].map(a=>a.transcript),p);revealed=true;renderCard();playReps(judged.ans)}
         };
         rec.onerror=e=>{toast(e.error==="not-allowed"||e.error==="service-not-allowed"?"マイクの使用を許可してください":e.error==="no-speech"?"声が聞き取れませんでした":"聞き取りに失敗しました")};
         rec.onend=()=>{rec=null;if(mic.isConnected){mic.textContent="🎤 話す";mic.classList.remove("on")}};
@@ -413,18 +439,20 @@ function renderCard(){
       inp.placeholder="🎤で話すか、ここに入力";
     }
     C.append(h("div",{class:"grow"}),mic,inp,
-      h("div",{class:"btns"},h("button",{class:"btn"+(SR?"":" pri"),onclick:doJudge},"判定する"),h("button",{class:"btn",onclick:()=>{judged=null;revealed=true;renderCard();playReps(p.en)}},"答えを見る・聞く")));
+      h("div",{class:"btns"},h("button",{class:"btn"+(SR?"":" pri"),onclick:doJudge},"判定する"),h("button",{class:"btn",onclick:()=>{judged=null;revealed=true;renderCard();playReps(cands(p)[0])}},"答えを見る・聞く")));
+    if(isR)setTimeout(()=>say(p.en),150);
   }else{
     if(judged){
       const L={o:["◯","正解"],tri:["△","おしい"],x:["×","もう一度"]}[judged.mark];
       C.append(h("div",{class:"res"},h("div",{class:"mark "+judged.mark},L[0]),h("div",{class:"txt"},h("div",{class:"lbl"},L[1]),h("div",{class:"said",lang:"en"},"あなた："+judged.said))));
     }
+    const ans=judged?judged.ans:cands(p)[0];
     const ansEl=h("div",{class:"a",lang:"en"});
-    if(judged)judged.disp.forEach((w,i)=>{if(i)ansEl.append(" ");ansEl.append(judged.ok[i]?w:h("span",{class:"miss"},w))});else ansEl.textContent=p.en;
+    if(judged)judged.disp.forEach((w,i)=>{if(i)ansEl.append(" ");ansEl.append(judged.ok[i]?w:h("span",{class:"miss"},w))});else ansEl.textContent=ans;
     const reps=h("div",{class:"reps",id:"reps"});for(let k=0;k<+store.settings.reps;k++)reps.append(h("i"));
-    C.append(ansEl,reps,reBlock(p),h("div",{class:"grow"}),
+    C.append(isR?h("div",{class:"ab"},h("span",{class:"who b"},"B"),ansEl):ansEl,reps,reBlock(p),h("div",{class:"grow"}),
       h("div",{class:"btns"},
-        h("button",{class:"btn",onclick:()=>playReps(p.en)},"もう一回聞く"),
+        h("button",{class:"btn",onclick:()=>playReps(ans)},"もう一回聞く"),
         h("button",{class:"btn",onclick:()=>{stopAll();judged=null;revealed=false;renderCard();setTimeout(()=>$("p-say")?.focus(),50)}},"もう一度言う")),
       h("div",{class:"btns"},
         h("button",{class:"btn",onclick:()=>next()},"まだ（次へ）"),
@@ -445,6 +473,10 @@ document.querySelectorAll("#filters [data-f]").forEach(b=>b.addEventListener("cl
 $("show-re").addEventListener("click",e=>{showRe=!showRe;e.currentTarget.setAttribute("aria-pressed",String(showRe));renderList()});
 $("hide-en").addEventListener("click",e=>{hideEn=!hideEn;e.currentTarget.setAttribute("aria-pressed",String(hideEn));renderList()});
 document.querySelectorAll("#pfilters [data-p]").forEach(b=>b.addEventListener("click",()=>{pmode=b.dataset.p;document.querySelectorAll("#pfilters [data-p]").forEach(x=>x.setAttribute("aria-pressed",String(x===b)));buildDeck();renderCard()}));
+document.querySelectorAll("#pkinds [data-k]").forEach(b=>b.addEventListener("click",()=>{pkind=b.dataset.k;document.querySelectorAll("#pkinds [data-k]").forEach(x=>x.setAttribute("aria-pressed",String(x===b)));buildDeck();renderCard()}));
+function sceneChips(el,get,set){el.innerHTML="";for(const [k,,short] of [["all","","すべて"],...SCENES]){const b=h("button",{class:"chip","aria-pressed":String(get()===k)},short);b.addEventListener("click",()=>{set(k);[...el.children].forEach(x=>x.setAttribute("aria-pressed",String(x===b)))});el.append(b)}}
+sceneChips($("scenes"),()=>scene,k=>{scene=k;renderList()});
+sceneChips($("pscenes"),()=>pscene,k=>{pscene=k;buildDeck();renderCard()});
 function applySettings(){$("s-rate").value=String(store.settings.rate);if(!$("s-rate").value)$("s-rate").value="0.8";$("s-reps").value=String(store.settings.reps);$("s-gender").value=store.settings.gender==="f"?"f":"m";if(store.settings.voice&&voices.some(v=>v.name===store.settings.voice))$("s-voice").value=store.settings.voice}
 $("s-rate").addEventListener("change",e=>{store.settings.rate=+e.target.value;save()});
 $("s-reps").addEventListener("change",e=>{store.settings.reps=+e.target.value;save();if(revealed)renderCard()});
@@ -461,6 +493,8 @@ $("addform").addEventListener("submit",e=>{
 });
 function renderAll(){renderProgress();renderList();if(!$("v-practice").hidden){buildDeck();renderCard()}}
 
+const BUILD="2026-12-15-scenes";
+fetch("version.txt?t="+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.text():"").then(v=>{v=v.trim();if(v&&v!==BUILD&&!location.search.includes(encodeURIComponent(v)))location.replace(location.pathname+"?v="+encodeURIComponent(v))}).catch(()=>{});
 loadLocal();applySettings();loadVoices();
 if("speechSynthesis" in window)speechSynthesis.addEventListener?.("voiceschanged",()=>{loadVoices();applySettings()});
 renderAll();
