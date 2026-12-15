@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ja">
+<html lang="ja" data-theme="light">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -569,7 +569,7 @@ $("addform").addEventListener("submit",e=>{
 });
 function renderAll(){renderProgress();renderList();if(!$("v-practice").hidden){buildDeck();renderCard()}}
 
-const BUILD="2026-12-15-more";
+const BUILD="2026-12-15-light";
 fetch("version.txt?t="+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.text():"").then(v=>{v=v.trim();if(v&&v!==BUILD&&!location.search.includes(encodeURIComponent(v)))location.replace(location.pathname+"?v="+encodeURIComponent(v))}).catch(()=>{});
 loadLocal();applySettings();loadVoices();
 if("speechSynthesis" in window)speechSynthesis.addEventListener?.("voiceschanged",()=>{loadVoices();applySettings()});
