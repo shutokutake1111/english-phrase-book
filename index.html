@@ -48,6 +48,8 @@ body{background:var(--bg);color:var(--fg);font-family:var(--f-jp);font-size:15px
 .wrap{max-width:680px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:20px 48px;display:flex;flex-direction:column;gap:18px}
 header{display:flex;flex-direction:column;gap:10px}
 h1{margin:0;font-size:22px;font-weight:700;text-wrap:balance}
+.hrow{display:flex;align-items:center;gap:10px}.hrow h1{flex:1}
+.talk{flex:none;display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:12px;background:var(--navy);color:#fff;font-weight:700;font-size:15px;text-decoration:none}
 .meta{display:flex;justify-content:space-between;align-items:center;gap:12px;font-family:var(--f-mono);font-size:12px;color:var(--muted);letter-spacing:.04em}
 .bar{height:6px;border-radius:3px;background:var(--line);overflow:hidden}
 .bar>i{display:block;height:100%;background:var(--ok);width:0;transition:width .4s}
@@ -138,7 +140,7 @@ form{background:var(--surface);border:1px solid var(--line);border-radius:14px;p
 <div class="stripe"></div>
 <div class="wrap">
   <header>
-    <h1>マイ英語フレーズ帳</h1>
+    <div class="hrow"><h1>マイ英語フレーズ帳</h1><a class="talk" href="https://claude.ai/artifact/SXDVa9cQZw4FdU39mCWbNV" target="_blank" rel="noopener">先生と話す</a></div>
     <div class="meta"><span id="prog">0 / 0 覚えた</span><span id="where">この端末に保存</span></div>
     <div class="bar"><i id="progbar"></i></div>
   </header>
@@ -724,7 +726,7 @@ $("addform").addEventListener("submit",e=>{
 });
 function renderAll(){renderProgress();renderList();if(!$("v-practice").hidden){buildDeck();renderCard()}}
 
-const BUILD="2026-12-16-meaning";
+const BUILD="2026-12-16-teacher";
 fetch("version.txt?t="+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.text():"").then(v=>{v=v.trim();if(v&&v!==BUILD&&!location.search.includes(encodeURIComponent(v)))location.replace(location.pathname+"?v="+encodeURIComponent(v))}).catch(()=>{});
 loadLocal();applySettings();loadVoices();
 if("speechSynthesis" in window)speechSynthesis.addEventListener?.("voiceschanged",()=>{loadVoices();applySettings()});

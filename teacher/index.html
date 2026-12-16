@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="ja" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>英会話の先生と話す</title>
+<meta name="claude:search" content="An English conversation practice page where an AI teacher chats with a beginner learner in short, simple English. The learner types or speaks a reply, and the teacher answers, reads its line aloud, and shows a more natural way to say what the learner meant. Hint and review buttons suggest replies and sum up useful phrases at the end. Similar to a role-play or free-talk lesson in an English conversation school.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@500;700;800&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap">
+<style>
+:root{color-scheme:light;--bg:#F2F4F7;--sf:#fff;--ink:#16223A;--mu:#5D6A80;--ln:#DCE1E9;--navy:#1D3C78;--soft:#E6ECF6;--ok:#1E8A5A;--okbg:#E7F4EE;--red:#D3433B}
+*{box-sizing:border-box;min-width:0}
+html,body{background:var(--bg)}
+body{margin:0;color:var(--ink);font:16px/1.55 "Zen Kaku Gothic New","Hiragino Sans",system-ui,sans-serif;overflow-x:clip}
+.en{font-family:Figtree,"Zen Kaku Gothic New",system-ui,sans-serif}
+.stripe{height:6px;background:var(--navy)}
+.wrap{max-width:720px;margin:0 auto;padding:14px 16px 0;display:flex;flex-direction:column;min-height:calc(100dvh - 6px)}
+header{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+h1{margin:0;font-size:22px;font-weight:700;flex:1}
+button{font:inherit;color:inherit;cursor:pointer}
+.ghost{background:var(--sf);border:1px solid var(--ln);border-radius:12px;padding:8px 14px;min-height:44px;font-weight:700;font-size:15px}
+.ghost:disabled{opacity:.45;cursor:default}
+.topics{display:flex;gap:8px;overflow-x:auto;padding:12px 0 4px;scrollbar-width:none}
+.topics button{flex:none;border:1px solid var(--ln);background:var(--sf);border-radius:999px;padding:8px 16px;min-height:44px;font-size:15px;color:var(--mu)}
+.topics button[aria-pressed=true]{background:var(--soft);border-color:var(--navy);color:var(--navy);font-weight:700}
+#log{flex:1;display:flex;flex-direction:column;gap:14px;padding:14px 0 18px}
+.t,.u{max-width:88%;border-radius:18px;padding:12px 14px}
+.t{align-self:flex-start;background:var(--sf);border:1px solid var(--ln);border-top-left-radius:6px}
+.u{align-self:flex-end;background:var(--navy);color:#fff;border-top-right-radius:6px}
+.t .en{font-size:19px;font-weight:700;line-height:1.4}
+.u .en{font-size:17px;font-weight:500}
+.row{display:flex;gap:8px;align-items:center;margin-top:8px;flex-wrap:wrap}
+.mini{border:0;background:var(--soft);color:var(--navy);border-radius:10px;padding:6px 12px;min-height:36px;font-size:14px;font-weight:700}
+.ja{color:var(--mu);font-size:15px;margin-top:6px}
+.fix{align-self:flex-end;max-width:88%;background:var(--okbg);border:1px solid #BfE0CF;border-radius:14px;padding:10px 14px}
+.fix b{display:block;color:var(--ok);font-size:13px;font-weight:700}
+.fix .en{font-size:17px;font-weight:700;color:var(--ink)}
+.fix .ja{margin-top:2px}
+.note{align-self:center;color:var(--mu);font-size:14px;text-align:center;padding:0 8px}
+.err{color:var(--red)}
+.card{background:var(--sf);border:1px solid var(--ln);border-radius:16px;padding:14px}
+.card h2{margin:0 0 8px;font-size:17px}
+.opt{display:block;width:100%;text-align:left;border:1px solid var(--ln);background:var(--sf);border-radius:12px;padding:10px 12px;margin-top:8px;min-height:44px}
+.opt .en{font-weight:700;font-size:16px}
+.opt .ja{margin-top:2px;font-size:14px}
+.dock{position:sticky;bottom:0;background:var(--bg);padding:10px 0 calc(12px + env(safe-area-inset-bottom));border-top:1px solid var(--ln)}
+.tools{display:flex;gap:8px;margin-bottom:8px}
+.tools .ghost{flex:1;font-size:14px;padding:6px 8px}
+.ask{display:flex;gap:8px;align-items:flex-end}
+textarea{flex:1;font:16px/1.45 Figtree,"Zen Kaku Gothic New",system-ui,sans-serif;border:1px solid var(--ln);border-radius:14px;padding:11px 12px;resize:none;min-height:48px;max-height:140px;background:var(--sf);color:var(--ink)}
+textarea:focus,button:focus-visible{outline:3px solid #9DB4E3;outline-offset:1px}
+.send,.mic{flex:none;width:48px;height:48px;border-radius:14px;border:0;display:grid;place-items:center}
+.send{background:var(--navy);color:#fff}
+.send:disabled{opacity:.4}
+.mic{background:var(--soft);color:var(--navy)}
+.mic[data-on=true]{background:var(--red);color:#fff}
+.mic[hidden]{display:none}
+svg{width:22px;height:22px}
+.dots::after{content:"…";animation:d 1s steps(3) infinite}
+@keyframes d{0%{content:"．"}33%{content:"．．"}66%{content:"．．．"}}
+@media (prefers-reduced-motion:reduce){.dots::after{animation:none}}
+</style>
+</head>
+<body>
+<div class="stripe"></div>
+<div class="wrap">
+  <header>
+    <h1>英会話の先生と話す</h1>
+    <button class="ghost" id="restart" type="button">はじめから</button>
+  </header>
+  <div class="topics" id="topics" role="group" aria-label="話すテーマ"></div>
+  <div id="log" aria-live="polite"></div>
+  <div class="dock">
+    <div class="tools">
+      <button class="ghost" id="hint" type="button">なんて言えばいい？</button>
+      <button class="ghost" id="slow" type="button" aria-pressed="false">ゆっくり</button>
+      <button class="ghost" id="review" type="button">終わってふりかえり</button>
+    </div>
+    <div class="ask">
+      <button class="mic" id="mic" type="button" aria-label="話して入力" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
+      <textarea id="inp" rows="1" placeholder="英語で返事（日本語でもOK）" lang="en"></textarea>
+      <button class="send" id="send" type="button" aria-label="送る"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+    </div>
+  </div>
+</div>
+<script>
+{
+const ME="His name is Shu. He is from Japan and lives in Nagano. He runs a business that sells Japanese trading cards online, mostly to customers overseas. He talks with customers from all over the world, so he is learning English. He is still a beginner and just started an English conversation school.";
+const PHRASES=[["自己紹介", [["Hi, I'm Shu. Nice to meet you.", "こんにちは、シュウです。はじめまして"], ["What's your name?", "お名前はなんですか？"], ["Nice to meet you.", "はじめまして"], ["Where are you from?", "出身地はどこですか？"], ["I'm from Nagano, Japan.", "日本の長野出身です"], ["Where do you live?", "どこに住んでいますか？"], ["What do you do?", "お仕事は何をしていますか？"], ["I run my own business.", "会社をやっています"], ["We sell Japanese trading cards online, mostly overseas.", "日本のトレカをネットで、主に海外に売っています"], ["Why are you learning English?", "なぜ英語を勉強しているんですか？"], ["I'm learning English because I talk with customers from all over the world.", "世界中のお客さんと話すので英語を勉強しています"], ["Because I want to travel abroad.", "なぜなら海外を旅したいからです"], ["How long have you been learning English?", "どれくらい英語を勉強していますか？"], ["Do you speak Japanese?", "日本語を話しますか？"]]], ["あいさつ", [["Good morning.", "おはよう"], ["Good afternoon.", "こんにちは（午後）"], ["Good evening.", "こんばんは"], ["How are you?", "元気ですか？"], ["How are you doing?", "元気にしてる？"], ["How's it going?", "調子どう？"], ["What's up?", "最近どう？"], ["How's your day going?", "今日はどんな一日？"], ["How's your week going?", "今週はどう？"], ["How's everything?", "調子はどう？（全体的に）"], ["Busy day?", "今日忙しい？"], ["Did you have a good day?", "いい一日だった？"], ["How was your day?", "今日はどうだった？"], ["Long time no see.", "久しぶり"], ["Good to see you again.", "また会えてうれしい"], ["Nice to see you.", "会えてうれしい（知り合いに）"], ["How have you been?", "元気にしてた？"], ["How about you?", "あなたはどうですか？"], ["Pretty good. You?", "いい感じ。そっちは？"], ["I'm fine, thank you.", "元気です、ありがとう"], ["I'm okay, thanks.", "まあまあです"], ["I'm doing great!", "すごく元気！"], ["I'm a little tired.", "ちょっと疲れてる"], ["I'm not feeling well.", "体調がよくない"], ["I'm really exhausted.", "すごく疲れた"], ["It was good.", "よかったよ"], ["It wasn't good.", "よくなかった"], ["Nice talking to you.", "話せてよかった"]]], ["相づち", [["I see.", "なるほど"], ["Got it.", "わかった"], ["That makes sense.", "なるほど、納得"], ["I think so too.", "私もそう思う"], ["You're right.", "その通りだね"], ["Exactly!", "まさにそれ！"], ["That's a good point.", "いいところを突くね"], ["I didn't know that.", "知らなかった"], ["That's interesting.", "面白いね"], ["That sounds fun.", "楽しそう"], ["That's amazing!", "すごい！"], ["Really? No way!", "本当に？まさか！"], ["Oh my gosh!", "うそでしょ！"], ["Good for you!", "よかったね"], ["I'm sorry to hear that.", "それは残念だったね"], ["Sounds good.", "いいね（賛成）"], ["Sounds good to me.", "私はそれでいいよ"], ["Absolutely!", "もちろん！"], ["Of course.", "もちろん"], ["Sure.", "いいよ"], ["No problem.", "問題ないよ"], ["It's okay.", "大丈夫だよ"], ["Maybe.", "たぶんね"], ["Probably.", "たぶんね（わりと確か）"], ["Perhaps.", "もしかしたらね"], ["Possibly.", "ありえるね"], ["Well...", "えっと…"], ["Give me a second.", "ちょっと待って（一瞬）"], ["I'll check.", "確認するね"]]], ["フリートーク", [["What are your hobbies?", "趣味はなんですか？"], ["Have you ever been to Japan?", "日本に行ったことはありますか？"], ["Do you like sushi?", "お寿司は好きですか？"], ["Can you cook?", "料理はできますか？"], ["When did you arrive?", "いつ着いたんですか？"], ["Who is that?", "あの方はどなたですか？"], ["I'd like to visit Canada someday.", "いつかカナダに行きたい"], ["I want to try surfing.", "サーフィンをやってみたい"], ["I'm thinking about learning golf.", "ゴルフを始めようかと思ってる"], ["I love Korean food.", "韓国料理が大好き"], ["I'm into camping these days.", "最近キャンプにハマってる"], ["I think it's a good idea.", "いい考えだと思う"], ["I've been to Hawaii twice.", "ハワイに2回行ったことがある"], ["I've never tried skiing.", "スキーをしたことがない"], ["I usually go to the gym on weekends.", "週末はたいていジムに行く"], ["What do you usually do on weekends?", "週末はふだん何してる？"], ["Is this your first time here?", "ここは初めて？"], ["What brought you here?", "どうしてここに来たの？"], ["What do you do for fun?", "遊びでは何してる？"], ["Do you travel often?", "よく旅行する？"], ["Are you traveling alone?", "一人旅？"], ["How long are you staying?", "どのくらい滞在するの？"], ["Have you tried Japanese food?", "日本食は食べてみた？"], ["How was your weekend?", "週末どうだった？"], ["How's work?", "仕事はどう？"], ["Anything new?", "何か変わったことある？"], ["What are you up to today?", "今日は何するの？"], ["What did you do yesterday?", "昨日は何してた？"], ["It was fun.", "楽しかった"], ["The weather is nice today.", "今日はいい天気だね"], ["It's really cold today.", "今日はほんと寒いね"], ["Let's grab coffee.", "コーヒーでも行こう"], ["Are you busy?", "今忙しい？"], ["Do you have time?", "時間ある？"], ["Maybe next time.", "また今度ね"], ["I'll let you know.", "また連絡するね"], ["I'm on my way.", "今向かってる"], ["How long have you been in Japan?", "日本に来てどのくらい？"], ["Do you like Nagano?", "長野は好き？"], ["How did you hear about this place?", "ここはどうやって知ったの？"]]], ["困ったとき", [["Sorry?", "え？（聞き返し）"], ["Could you say that again?", "もう一度言ってください"], ["Sorry, I didn't catch that.", "ごめん、聞き取れなかった"], ["Could you speak a bit slower?", "もう少しゆっくり話してもらえますか"], ["What does \"awesome\" mean?", "「awesome」はどういう意味ですか？"], ["What do you mean by that?", "それってどういう意味？"], ["How do you say this in English?", "これって英語でなんて言うの？"], ["Let me think.", "ちょっと考えさせて"], ["I'm not sure how to say it.", "どう言えばいいかわからない"], ["Do you mean tomorrow?", "明日ってこと？"], ["My English isn't perfect, but I'll try.", "英語は完璧じゃないけど、頑張ってみる"], ["I'm not sure.", "よくわからない"], ["Just a moment.", "ちょっと待って"], ["Could you spell it?", "綴りを教えてもらえますか"], ["Could you say it another way?", "別の言い方で言ってもらえますか"], ["Sorry, I still didn't catch that.", "ごめん、まだ聞き取れなかった"], ["Sorry, I don't get it.", "ごめん、意味がわからない"], ["Can I check my dictionary?", "辞書で調べてもいい？"], ["Could you repeat that?", "もう一度言ってもらえますか"], ["Pardon?", "え？（丁寧な聞き返し）"], ["I can't understand you.", "言っていることがわからない"], ["Does that make sense?", "伝わりますか？"], ["Can you understand me?", "言っていること分かりますか？"], ["Is there a better way to say it?", "もっといい言い方はありますか？"]]], ["旅行・お店", [["Can I sit here?", "ここに座ってもいいですか？"], ["Is there a restroom near here?", "この近くにトイレはありますか？"], ["How much is this?", "これはいくらですか？"], ["I'd like to go to the station.", "駅に行きたいです"], ["How do I get to the airport?", "空港まではどうやって行きますか？"], ["Which bus is it?", "どのバスですか？"], ["What time is it?", "何時ですか？"], ["What do you recommend?", "おすすめの料理はなんですか？"], ["I'll have this, please.", "これをください"], ["Can I get the check, please?", "お会計をお願いします"], ["Could you take a picture for us?", "写真を撮っていただけますか？"]]], ["お礼・おわび", [["Thank you so much.", "本当にありがとう"], ["I really appreciate it.", "本当に感謝してる"], ["Thanks for your help.", "手伝ってくれてありがとう"], ["That helps a lot.", "すごく助かる"], ["Thanks for letting me know.", "教えてくれてありがとう"], ["I owe you one.", "借りができたね"], ["I'm sorry about that.", "それはごめんね"], ["That was my mistake.", "私のミスです"], ["No worries.", "気にしないで"], ["Thank you.", "ありがとう"], ["Thanks a lot.", "どうもありがとう"], ["I'm sorry.", "ごめんなさい"], ["My apologies.", "申し訳ありません"], ["Don't worry about it.", "気にしないで（丁寧め）"]]], ["別れ際", [["See you later.", "またね"], ["Take care.", "気をつけてね"], ["Have a great day.", "よい一日を"], ["Have a good night.", "よい夜を（おやすみ）"], ["Talk to you later.", "また話そう"], ["See you tomorrow.", "また明日"], ["Have a safe trip.", "気をつけて行ってきてね"], ["Good luck.", "がんばってね"], ["See you next time.", "また次回"], ["Catch you later.", "じゃあまたね"], ["See you again!", "またね！"], ["Good night.", "おやすみ"], ["Bye!", "バイバイ"]]], ["オンラインレッスン", [["Can you hear me?", "聞こえますか？"], ["I can't hear you well.", "よく聞こえません"], ["Can you see me?", "私が見えますか？"], ["I can't see you.", "映っていません"], ["There's some noise.", "雑音が入っています"], ["Something is wrong with my internet.", "ネットの調子が悪いです"], ["One moment, please.", "少々お待ちください"], ["Let me restart my computer.", "パソコンを再起動させてください"], ["Could you call me again?", "もう一度かけてもらえますか"], ["Could you type it in the chat?", "チャットに書いてもらえますか"], ["Thank you for the lesson.", "レッスンありがとうございました"], ["Can you hear me clearly?", "はっきり聞こえますか？"], ["I can't hear you.", "聞こえません"], ["I don't have a webcam.", "ウェブカメラがありません"], ["Could you turn off the video?", "ビデオを止めてもらえますか"], ["Can I restart my computer?", "パソコンを再起動してもいいですか"], ["Could you restart your computer?", "そちらのパソコンを再起動してもらえますか"], ["Can I hang up for a moment?", "一度切ってもいいですか"], ["Sorry, I'm a little late.", "少し遅れてすみません"], ["I have a question.", "質問があります"], ["Which page are we on?", "何ページですか？"], ["Is this correct?", "これで合っていますか？"], ["Could you give me an example?", "例を挙げてもらえますか"], ["Could you correct my English?", "私の英語を直してもらえますか"], ["Can we review the last lesson?", "前回の復習をしてもいいですか"], ["We're running out of time.", "そろそろ時間です（先生が言う）"], ["It's already time.", "もう時間です（先生が言う）"], ["I enjoyed the lesson.", "レッスン楽しかったです"]]]];
+const TOPICS=[
+  {k:"free",n:"フリートーク",d:"casual free talk about daily life, hobbies, weekends, food and travel"},
+  {k:"intro",n:"自己紹介",d:"first meeting in a lesson: the teacher asks the learner to introduce himself, then asks follow-up questions about him"},
+  {k:"online",n:"オンラインレッスン",d:"start of an online lesson, with small trouble like sound or internet problems, and asking the teacher for help"},
+  {k:"travel",n:"旅行・お店",d:"role-play: the teacher plays a shop clerk, waiter or a local person, the learner is a traveler"},
+  {k:"trouble",n:"聞き返し練習",d:"the teacher sometimes speaks a bit fast or uses one unknown word on purpose so the learner practices asking again, asking for meaning, or saying he is not sure"}
+];
+const $=id=>document.getElementById(id);
+const log=$("log"),inp=$("inp");
+let dBase="",dFin="";
+let topic="free",msgs=[],busy=false,slow=false,sample=null,tts=null,dict=null,rec=false;
+const KEY="teacher-chat-v1";
+function save(){try{localStorage.setItem(KEY,JSON.stringify({topic,msgs,slow}))}catch(e){}}
+function load(){try{const s=JSON.parse(localStorage.getItem(KEY)||"null");if(s&&Array.isArray(s.msgs)){topic=s.topic||"free";msgs=s.msgs;slow=!!s.slow}}catch(e){}}
+
+const RULES=`You are a kind, patient English conversation teacher in a one-to-one lesson with a Japanese adult beginner.
+About the learner: ${ME}
+Lesson theme: THEME
+How to talk:
+- Speak like a real teacher in a live lesson, warm and natural, in easy English (A2 level, common words, short sentences).
+- Each turn: react briefly to what he said, then ask ONE simple question or give one simple prompt. Max 2 short sentences, about 25 words total.
+- Prefer situations where he can use the phrases in his phrase book (list below). Use them naturally yourself too.
+- Never lecture. Never ask two questions at once.
+About his last message (field "fix"):
+- If he wrote Japanese, or a mix, give the natural English for what he meant in "fix.better".
+- If his English was clearly wrong or unnatural, give the more natural version in "fix.better". Keep it close to his own words and simple.
+- If his English was fine (small casual differences are fine), set "fix" to null. Do not nitpick.
+- "fix.ja" is a short Japanese note (under 30 characters) on the point, in plain Japanese.
+His phrase book (Japanese = English):
+PHRASES`;
+const phraseText=()=>PHRASES.map(s=>"["+s[0]+"] "+s[1].map(p=>p[1]+" = "+p[0]).join(" / ")).join("\n");
+function transcript(){return msgs.map(m=>(m.r==="t"?"Teacher: ":"Learner: ")+m.en).join("\n")}
+function themeText(){return TOPICS.find(t=>t.k===topic).d}
+function prompt(task){return RULES.replace("THEME",themeText()).replace("PHRASES",phraseText())+"\n\nConversation so far:\n"+(transcript()||"(nothing yet)")+"\n\n"+task}
+
+function el(tag,cls,text){const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e}
+function speak(text){
+  if(tts){tts.speak(text,{language:"en",voice:"airy",rate:slow?0.8:0.95}).catch(()=>{});return}
+  try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.lang="en-US";u.rate=slow?0.8:0.95;speechSynthesis.speak(u)}catch(e){}
+}
+function render(){
+  log.textContent="";
+  if(!msgs.length)log.append(el("div","note","テーマを選ぶと先生から話しかけてきます。英語で返事をしてください。言えないところは日本語で大丈夫です。"));
+  msgs.forEach((m,i)=>{
+    if(m.r==="t"){
+      const b=el("div","t");b.append(el("div","en",m.en));
+      const r=el("div","row");const p=el("button","mini","もう一回聞く");p.type="button";p.onclick=()=>speak(m.en);
+      const j=el("button","mini","訳を見る");j.type="button";
+      const ja=el("div","ja",m.ja||"");ja.hidden=true;j.onclick=()=>{ja.hidden=!ja.hidden;j.textContent=ja.hidden?"訳を見る":"訳を隠す"};
+      r.append(p,j);b.append(r,ja);log.append(b);
+    }else{
+      log.append(Object.assign(el("div","u"),{}));log.lastChild.append(el("div","en",m.en));
+      if(m.fix&&m.fix.better){const f=el("div","fix");f.append(el("b",null,"こう言うと自然"),el("div","en",m.fix.better));if(m.fix.ja)f.append(el("div","ja",m.fix.ja));
+        const r=el("div","row");const p=el("button","mini","聞く");p.type="button";p.onclick=()=>speak(m.fix.better);r.append(p);f.append(r);log.append(f)}
+    }
+  });
+  $("topics").querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.k===topic));
+  $("slow").setAttribute("aria-pressed",slow);$("slow").textContent=slow?"ゆっくり：オン":"ゆっくり";
+}
+function wait(text){const n=el("div","note dots",text);log.append(n);n.scrollIntoView({block:"end",behavior:"smooth"});return n}
+function scrollEnd(){const l=log.lastElementChild;if(l)l.scrollIntoView({block:"end",behavior:"smooth"})}
+function fail(e,w){if(w)w.remove();const code=e&&e.code;
+  log.append(el("div","note err",code==="rate_limited"?"少し時間をおいてからもう一度送ってください。":code==="not_granted"?"先生（Claude）を使う許可がありません。ページを開き直して許可してください。":"うまく返事が来ませんでした。もう一度送ってください。"));scrollEnd()}
+function setBusy(b){busy=b;["send","hint","review"].forEach(id=>$(id).disabled=b)}
+const TURN={type:"object",properties:{teacher:{type:"string"},teacher_ja:{type:"string"},fix:{type:["object","null"],properties:{better:{type:"string"},ja:{type:"string"}}}},required:["teacher","teacher_ja","fix"]};
+async function ask(task){return await sample.json(prompt(task+"\nAnswer only with JSON."),{cache:false})}
+async function teacherTurn(){
+  if(!sample)return;setBusy(true);const w=wait("先生が考えています");
+  try{
+    const first=!msgs.length;
+    const v=await ask(first?`Start the lesson now: greet him briefly and open the theme with one easy question. Return {"teacher":"your English line","teacher_ja":"natural Japanese translation","fix":null}.`:`Write the teacher's next turn. Return {"teacher":"your English line","teacher_ja":"natural Japanese translation","fix":null or {"better":"natural English for his LAST message","ja":"short Japanese note"}}.`);
+    w.remove();
+    if(!first&&v&&v.fix&&v.fix.better){const last=msgs[msgs.length-1];if(last&&last.r==="u")last.fix={better:String(v.fix.better),ja:String(v.fix.ja||"")}}
+    const en=String(v&&v.teacher||"").trim();if(!en)throw {};
+    msgs.push({r:"t",en,ja:String(v.teacher_ja||"")});save();render();scrollEnd();speak(en);
+  }catch(e){fail(e,w)}finally{setBusy(false)}
+}
+async function send(){
+  const t=inp.value.trim();if(!t||busy)return;
+  if(rec&&dict){try{await dict.stop()}catch(e){}}
+  inp.value="";grow();msgs.push({r:"u",en:t});save();render();scrollEnd();teacherTurn();
+}
+async function hint(){
+  if(busy||!sample)return;if(!msgs.length){teacherTurn();return}
+  setBusy(true);const w=wait("返し方を考えています");
+  try{
+    const v=await ask(`He does not know what to say next. Suggest 2 easy replies he could say to the teacher's last line, using his phrase book when it fits. Return {"options":[{"en":"...","ja":"Japanese meaning"},{"en":"...","ja":"..."}]}.`);
+    w.remove();const c=el("div","card");c.append(el("h2",null,"こう返せます（押すと入ります）"));
+    (v&&v.options||[]).slice(0,3).forEach(o=>{const b=el("button","opt");b.type="button";b.append(el("div","en",String(o.en||"")),el("div","ja",String(o.ja||"")));b.onclick=()=>{inp.value=String(o.en||"");grow();inp.focus();c.remove()};c.append(b)});
+    log.append(c);scrollEnd();
+  }catch(e){fail(e,w)}finally{setBusy(false)}
+}
+async function review(){
+  if(busy||!sample)return;if(msgs.filter(m=>m.r==="u").length<1){log.append(el("div","note","まだ話していません。少し話してから押してください。"));scrollEnd();return}
+  setBusy(true);const w=wait("ふりかえりを作っています");
+  try{
+    const v=await ask(`The lesson is over. In Japanese, write one short sentence on what he did well, then pick up to 3 useful English phrases from this conversation he should remember (prefer the natural versions of what he tried to say). Return {"good":"Japanese sentence","phrases":[{"en":"...","ja":"Japanese meaning"}]}.`);
+    w.remove();const c=el("div","card");c.append(el("h2",null,"きょうのふりかえり"),el("div",null,String(v&&v.good||"")));
+    const list=(v&&v.phrases||[]).slice(0,3);
+    list.forEach(o=>{const b=el("div","opt");b.append(el("div","en",String(o.en||"")),el("div","ja",String(o.ja||"")));const r=el("div","row");const p=el("button","mini","聞く");p.type="button";p.onclick=()=>speak(String(o.en||""));r.append(p);b.append(r);c.append(b)});
+    if(list.length){const r=el("div","row");const cp=el("button","mini","フレーズをコピー");cp.type="button";
+      cp.onclick=()=>navigator.clipboard.writeText(list.map(o=>o.en+"  "+o.ja).join("\n")).then(()=>cp.textContent="コピーしました",()=>cp.textContent="コピーできませんでした");r.append(cp);c.append(r)}
+    log.append(c);scrollEnd();
+  }catch(e){fail(e,w)}finally{setBusy(false)}
+}
+function grow(){inp.style.height="auto";inp.style.height=Math.min(inp.scrollHeight,140)+"px"}
+
+TOPICS.forEach(t=>{const b=el("button",null,t.n);b.type="button";b.dataset.k=t.k;b.onclick=()=>{if(busy)return;if(topic===t.k&&msgs.length)return;topic=t.k;msgs=[];save();render();teacherTurn()};$("topics").append(b)});
+$("send").onclick=send;$("hint").onclick=hint;$("review").onclick=review;
+$("restart").onclick=()=>{if(busy)return;msgs=[];save();render();teacherTurn()};
+$("slow").onclick=()=>{slow=!slow;save();render()};
+inp.addEventListener("input",grow);
+inp.addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey&&!e.isComposing){e.preventDefault();send()}});
+$("mic").onclick=()=>{
+  if(!dict)return;
+  if(rec){dict.stop().catch(()=>{});return}
+  dBase=inp.value?inp.value.trim()+" ":"";dFin="";
+  dict.start().catch(e=>{rec=false;$("mic").dataset.on=false;if(e&&e.code==="not_granted")$("mic").hidden=true});
+};
+load();render();scrollEnd();
+(async()=>{
+  try{sample=await claude.use("sample")}catch(e){}
+  try{tts=await claude.use("tts")}catch(e){}
+  if(!sample){log.append(el("div","note err","このページは Claude の中で開いたときだけ先生と話せます。"));setBusy(true);return}
+  if(!msgs.length)log.firstChild&&(log.firstChild.textContent="テーマを選ぶか「はじめから」を押すと、先生から話しかけてきます。");
+})();
+(async()=>{
+  try{dict=await claude.use("dictation")}catch(e){}
+  if(!dict)return;$("mic").hidden=false;
+  dict.onPartial(({text})=>{inp.value=dBase+dFin+text;grow()});
+  dict.onFinal(({text})=>{dFin+=text+" ";inp.value=(dBase+dFin).trim();grow()});
+  dict.onState(({state})=>{rec=state==="listening";$("mic").dataset.on=rec;$("mic").setAttribute("aria-label",rec?"話し終わる":"話して入力")});
+})();
+}
+</script>
+</body>
+</html>
