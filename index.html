@@ -651,7 +651,7 @@ function renderCard(){
       mic=whisperMic(text=>{inp.value=text;judged=judgeBest([text],p);revealed=true;renderCard();playReps(judged.ans)});
       inp.placeholder="🎤で話すか、ここに入力";
     }
-    C.append(h("div",{class:"grow"}),mic,inp,
+    C.append(h("div",{class:"grow"}),mic||"",inp,
       h("div",{class:"btns"},h("button",{class:"btn"+(mic?"":" pri"),onclick:doJudge},"判定する"),h("button",{class:"btn",onclick:()=>{judged=null;revealed=true;renderCard();playReps(cands(p)[0])}},"答えを見る・聞く")));
     if(isR)setTimeout(()=>say(p.en),150);
   }else{
@@ -663,7 +663,7 @@ function renderCard(){
     const ansEl=h("div",{class:"a",lang:"en"});
     if(judged)judged.disp.forEach((w,i)=>{if(i)ansEl.append(" ");ansEl.append(judged.ok[i]?w:h("span",{class:"miss"},w))});else ansEl.textContent=ans;
     const reps=h("div",{class:"reps",id:"reps"});for(let k=0;k<+store.settings.reps;k++)reps.append(h("i"));
-    C.append(isR?h("div",{class:"ab"},h("span",{class:"who b"},"B"),ansEl):ansEl,reps,isR?null:paraBlock(ans),reBlock(p),h("div",{class:"grow"}),
+    C.append(isR?h("div",{class:"ab"},h("span",{class:"who b"},"B"),ansEl):ansEl,reps,(isR?null:paraBlock(ans))||"",reBlock(p)||"",h("div",{class:"grow"}),
       h("div",{class:"btns"},
         h("button",{class:"btn",onclick:()=>playReps(ans)},"もう一回聞く"),
         h("button",{class:"btn",onclick:()=>{stopAll();judged=null;revealed=false;renderCard();setTimeout(()=>$("p-say")?.focus(),50)}},"もう一度言う")),
@@ -706,7 +706,7 @@ $("addform").addEventListener("submit",e=>{
 });
 function renderAll(){renderProgress();renderList();if(!$("v-practice").hidden){buildDeck();renderCard()}}
 
-const BUILD="2026-12-16-soand";
+const BUILD="2026-12-16-nullfix";
 fetch("version.txt?t="+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.text():"").then(v=>{v=v.trim();if(v&&v!==BUILD&&!location.search.includes(encodeURIComponent(v)))location.replace(location.pathname+"?v="+encodeURIComponent(v))}).catch(()=>{});
 loadLocal();applySettings();loadVoices();
 if("speechSynthesis" in window)speechSynthesis.addEventListener?.("voiceschanged",()=>{loadVoices();applySettings()});
