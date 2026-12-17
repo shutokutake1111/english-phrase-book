@@ -17,7 +17,7 @@ CLAUDE_HOME = HERE / ".claude-home"   # 空の設定フォルダ（本人のメ�
 LOGS = HERE / "logs"
 STATE = HERE / "state.json"
 PORT = 8810
-DAILY_LIMIT = 200
+DAILY_LIMIT = 400  # 2人で使うので 200→400（2026-12-17 本人）
 ORIGINS = {"https://english.wavo.jp", "https://shutokutake1111.github.io", "http://127.0.0.1:8765"}
 # アプリ本体（Wavolish）として配るファイル。ここに無いもの（server/ など）は出さない
 STATIC = {"index.html": "text/html; charset=utf-8", "version.txt": "text/plain; charset=utf-8",
