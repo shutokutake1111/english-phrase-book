@@ -76,9 +76,6 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .ib.play{background:var(--soft);border-color:transparent;color:var(--accent)}
 .ib.on{background:var(--ok-soft);border-color:transparent;color:var(--ok)}
 .ib.del{color:var(--red)}
-.ib.pk{color:var(--muted)}
-.ib.pk.on{background:#fff4d6;color:#d99a00}
-.ib.pk.on svg path{fill:currentColor}
 .empty{padding:28px 16px;text-align:center;color:var(--muted)}
 /* practice */
 .card{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:28px 22px;display:flex;flex-direction:column;gap:16px;min-height:300px}
@@ -193,7 +190,6 @@ form{background:var(--surface);border:1px solid var(--line);border-radius:14px;p
       <button class="chip" data-f="all" aria-pressed="true">すべて</button>
       <button class="chip" data-f="todo" aria-pressed="false">未習得</button>
       <button class="chip" data-f="done" aria-pressed="false">覚えた</button>
-      <button class="chip" data-f="pick" aria-pressed="false">☆練習に入れた</button>
       <button class="chip end" id="show-re" aria-pressed="true">返し方</button>
       <button class="chip" id="hide-en" aria-pressed="false">英語を隠す</button>
     </div>
@@ -210,7 +206,7 @@ form{background:var(--surface);border:1px solid var(--line);border-radius:14px;p
       <div class="chips" id="pfilters">
         <button class="chip" data-p="todo" aria-pressed="true">未習得から</button>
         <button class="chip" data-p="all" aria-pressed="false">全部</button>
-        <button class="chip" data-p="pick" aria-pressed="false" id="pickchip">☆入れたものだけ</button>
+        <button class="chip" data-p="pick" aria-pressed="false" id="pickchip">✓だけ</button>
       </div>
       <div class="card" id="card"></div>
       <div class="settings">
@@ -509,16 +505,15 @@ const PARAS={"Hi, I'm Shu. Nice to meet you. I'm from Japan. I live in Nagano. I
 const ICON={
  play:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4z" fill="currentColor"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg>',
  check:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>',
- pick:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="m12 3.5 2.6 5.3 5.8.8-4.2 4.1 1 5.8L12 16.8l-5.2 2.7 1-5.8-4.2-4.1 5.8-.8z"/></svg>',
  del:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>'
 };
 
-let store={custom:[],mastered:{},pick:{},settings:{rate:0.8,reps:3,voice:"",gender:"m"}};
+let store={custom:[],mastered:{},settings:{rate:0.8,reps:3,voice:"",gender:"m"}};
 const LS="phrasebook-v1";
 
 
 function loadLocal(){try{const s=JSON.parse(localStorage.getItem(LS)||"null");if(s)merge(s)}catch(e){}}
-function merge(s){store={custom:Array.isArray(s.custom)?s.custom:[],mastered:s.mastered&&typeof s.mastered==="object"?s.mastered:{},pick:s.pick&&typeof s.pick==="object"?s.pick:{},settings:Object.assign({rate:0.8,reps:3,voice:"",gender:"m"},s.settings||{})}}
+function merge(s){store={custom:Array.isArray(s.custom)?s.custom:[],mastered:s.mastered&&typeof s.mastered==="object"?s.mastered:{},settings:Object.assign({rate:0.8,reps:3,voice:"",gender:"m"},s.settings||{})}}
 function save(){
   try{localStorage.setItem(LS,JSON.stringify(store))}catch(e){}
 }
@@ -595,13 +590,12 @@ function row(p,i){
     h("div",{class:"txt"},h("div",{class:"ab"},KAE[p.en]?"":h("span",{class:"who"},"A"),h("div",{class:"txt"},h("div",{class:"jp"},p.jp),PARAS[p.en]?paraBlock(p.en):en,p.pat?h("div",{class:"pat",lang:"en"},p.pat):null)),KAE[p.en]?kaeBlock(p,showRe):showRe?reBlock(p):null),
     h("div",{class:"acts"},
       h("button",{class:"ib play","aria-label":"発音を聞く",html:ICON.play,onclick:()=>say(p.en)}),
-      h("button",{class:"ib pk"+(store.pick[p.id]?" on":""),"aria-label":store.pick[p.id]?"練習から外す":"練習に入れる","aria-pressed":String(!!store.pick[p.id]),html:ICON.pick,onclick:()=>togglePick(p.id)}),
       h("button",{class:"ib"+(on?" on":""),"aria-label":on?"覚えたを外す":"覚えた","aria-pressed":String(on),html:ICON.check,onclick:()=>{toggleMastered(p.id)}}),
       p.id[0]==="c"?h("button",{class:"ib del","aria-label":"削除",html:ICON.del,onclick:e=>confirmDelete(e.currentTarget,p)}):null));
 }
 function renderList(){
   const L=$("list");L.innerHTML="";
-  const ok=p=>filter==="all"||(filter==="todo"&&!store.mastered[p.id])||(filter==="done"&&store.mastered[p.id])||(filter==="pick"&&store.pick[p.id]);
+  const ok=p=>filter==="all"||(filter==="todo"&&!store.mastered[p.id])||(filter==="done"&&store.mastered[p.id]);
   const list=all();let any=false;
   for(const [k,name] of SCENES){
     if(scene!=="all"&&scene!==k)continue;
@@ -610,10 +604,9 @@ function renderList(){
     L.append(h("div",{class:"sh"},name));
     items.forEach((p,i)=>L.append(row(p,i)));
   }
-  if(!any)L.append(h("div",{class:"empty"},filter==="pick"?"まだありません。各フレーズの☆を押すと練習に入ります。":scene==="mine"?"まだありません。「追加」タブから自分のフレーズを入れられます。":"該当するフレーズはありません。"));
+  if(!any)L.append(h("div",{class:"empty"},scene==="mine"?"まだありません。「追加」タブから自分のフレーズを入れられます。":"該当するフレーズはありません。"));
 }
-function togglePick(id){if(store.pick[id])delete store.pick[id];else store.pick[id]=Date.now();save();renderList();renderPickCount()}
-function renderPickCount(){const c=$("pickchip");if(c)c.textContent="☆入れたものだけ（"+Object.keys(store.pick).filter(id=>all().some(p=>p.id===id)).length+"）"}
+function renderPickCount(){const c=$("pickchip");if(c)c.textContent="✓だけ（"+Object.keys(store.mastered).filter(id=>all().some(p=>p.id===id)).length+"）"}
 function toggleMastered(id){if(store.mastered[id])delete store.mastered[id];else store.mastered[id]=Date.now();save();renderProgress();renderList()}
 function confirmDelete(btn,p){
   if(btn.dataset.armed){store.custom=store.custom.filter(c=>c.id!==p.id);delete store.mastered[p.id];save();renderAll();toast("削除しました");return}
@@ -697,7 +690,7 @@ function buildDeck(){
   let src=all();
   if(pscene!=="all")src=src.filter(p=>p.scene===pscene);
   if(pmode==="todo")src=src.filter(p=>!store.mastered[p.id]);
-  if(pmode==="pick")src=src.filter(p=>store.pick[p.id]);
+  if(pmode==="pick")src=src.filter(p=>store.mastered[p.id]);
   if(pkind==="reply")src=src.filter(p=>p.re&&p.re.length);
   deck=src.slice().sort(()=>Math.random()-.5);pos=0;revealed=false;judged=null;
 }
@@ -736,8 +729,8 @@ function renderCard(){
   const C=$("card");C.innerHTML="";
   const isR=pkind==="reply";
   if(!deck.length){
-    C.append(h("div",{class:"q"},pmode==="pick"?"☆を入れたフレーズがありません":pmode==="todo"?"未習得のフレーズはありません 🎉":"このグループにフレーズがありません"),
-      h("div",{class:"jp"},pmode==="pick"?"一覧で、覚えたいフレーズの☆を押してください。"+(pscene!=="all"?"上の場面を「すべて」にすると、ほかの場面で入れたものも出ます。":""):pmode==="todo"?"「全部」で復習するか、「追加」タブで新しいフレーズを入れましょう。":"「追加」タブからフレーズを入れられます。"));return}
+    C.append(h("div",{class:"q"},pmode==="pick"?"✓を入れたフレーズがありません":pmode==="todo"?"未習得のフレーズはありません 🎉":"このグループにフレーズがありません"),
+      h("div",{class:"jp"},pmode==="pick"?"一覧で、練習したいフレーズの✓を押してください。"+(pscene!=="all"?"上の場面を「すべて」にすると、ほかの場面で入れたものも出ます。":""):pmode==="todo"?"「全部」で復習するか、「追加」タブで新しいフレーズを入れましょう。":"「追加」タブからフレーズを入れられます。"));return}
   if(pos>=deck.length){
     C.append(h("div",{class:"q"},"1周おわりました"),h("div",{class:"jp"},deck.length+" フレーズを練習しました。"),h("div",{class:"grow"}),
       h("div",{class:"btns"},h("button",{class:"btn pri",onclick:()=>{buildDeck();renderCard()}},"もう1周")));return}
@@ -1023,7 +1016,7 @@ $("addform").addEventListener("submit",e=>{
 function addOwn(jp,en){if(!en)return;if(all().some(p=>p.en.toLowerCase()===en.toLowerCase())){toast("もう入っています");return}store.custom.push({id:"c"+Date.now(),jp,en,pat:""});save();renderProgress();toast("フレーズ帳に追加しました")}
 function renderAll(){renderProgress();renderList();if(!$("v-practice").hidden){buildDeck();renderCard()}}
 
-const BUILD="2026-12-17-pick";
+const BUILD="2026-12-17-check";
 fetch("version.txt?t="+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.text():"").then(v=>{v=v.trim();if(v&&v!==BUILD&&!location.search.includes(encodeURIComponent(v)))location.replace(location.pathname+"?v="+encodeURIComponent(v))}).catch(()=>{});
 loadLocal();applySettings();loadVoices();
 if("speechSynthesis" in window)speechSynthesis.addEventListener?.("voiceschanged",()=>{loadVoices();applySettings()});
