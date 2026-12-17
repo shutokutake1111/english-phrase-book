@@ -92,28 +92,29 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .btn.okb{background:var(--ok);color:#fff;border-color:transparent}
 .btn.mic{background:var(--red);color:#fff;border-color:transparent;padding:18px 10px;font-size:17px}
 .btn.mic.on{animation:pulse 1.2s infinite}
-#v-talk{display:flex;flex-direction:column;gap:12px}
-#tlog{display:flex;flex-direction:column;gap:12px;min-height:200px}
-.tt,.tu{max-width:88%;border-radius:18px;padding:12px 14px}
-.tt{align-self:flex-start;background:var(--surface);border:1px solid var(--line);border-top-left-radius:6px}
-.tu{align-self:flex-end;background:var(--navy);color:#fff;border-top-right-radius:6px}
-.tt .en{font-size:19px;font-weight:700;line-height:1.4}
-.tu .en{font-size:17px}
-.trow{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
-.tja{color:var(--muted);font-size:15px;margin-top:6px}
-.tfix{align-self:flex-end;max-width:88%;background:#E7F4EE;border:1px solid #BFE0CF;border-radius:14px;padding:10px 14px}
-.tfix b{display:block;color:var(--ok);font-size:13px}
-.tfix .en{font-size:17px;font-weight:700}
-.tnote{align-self:center;color:var(--muted);font-size:14px;text-align:center}
-.tnote.err{color:var(--red)}
+#v-talk{display:flex;flex-direction:column;gap:14px}
+.call{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:22px 16px;display:flex;flex-direction:column;align-items:center;gap:16px}
+.orb{width:min(62vw,240px);aspect-ratio:1;border-radius:50%;display:grid;place-items:center;text-align:center;padding:22px;font-weight:700;font-size:16px;line-height:1.4;background:var(--soft);color:var(--navy);transition:background .3s}
+.orb[data-s=speak]{background:var(--navy);color:#fff}
+.orb[data-s=listen]{background:#FDECEA;color:var(--red);box-shadow:0 0 0 0 rgba(211,67,59,.35);animation:ring 1.4s infinite}
+.orb[data-s=heard]{background:var(--red);color:#fff}
+.orb[data-s=think]{background:var(--soft);color:var(--navy)}
+@keyframes ring{0%{box-shadow:0 0 0 0 rgba(211,67,59,.35)}100%{box-shadow:0 0 0 26px rgba(211,67,59,0)}}
+@media (prefers-reduced-motion:reduce){.orb[data-s=listen]{animation:none}}
+.btn.big{width:100%;max-width:340px;padding:16px;font-size:17px}
+.btn.big.stop{background:var(--surface);color:var(--red);border-color:var(--red)}
+.ttools{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}
+.ttools .chip{padding:8px 13px;font-size:14px}
+#thelp{width:100%}
+#tlog{display:flex;flex-direction:column;gap:10px}
+.tt,.tu{max-width:88%;border-radius:16px;padding:10px 13px}
+.tt{align-self:flex-start;background:var(--surface);border:1px solid var(--line)}
+.tu{align-self:flex-end;background:var(--navy);color:#fff}
+.tja{color:var(--muted);font-size:14px;margin-top:4px}
 .tbox{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:8px}
-.tbox .opt{text-align:left;border:1px solid var(--line);background:var(--surface);border-radius:12px;padding:10px 12px;font:inherit;cursor:pointer}
+.tbox .opt{border:1px solid var(--line);border-radius:12px;padding:10px 12px}
 .tbox .opt .en{font-weight:700}
-.tdock{position:sticky;bottom:0;background:var(--bg);padding:10px 0 calc(10px + env(safe-area-inset-bottom));border-top:1px solid var(--line);display:flex;flex-direction:column;gap:8px}
-.ttools{display:flex;gap:6px;flex-wrap:wrap}
-.tin{display:flex;gap:8px}
-#tmicrow .btn.mic{width:100%;padding:12px 10px}
-.ttools .chip{padding:7px 12px}
+.trow{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
 .tin input{flex:1;font-size:16px;border:1px solid var(--line);border-radius:12px;padding:12px;background:var(--surface);color:var(--fg)}
 .tin .btn{flex:none;min-width:80px}
 @keyframes pulse{50%{opacity:.6}}
@@ -209,17 +210,20 @@ form{background:var(--surface);border:1px solid var(--line);border-radius:14px;p
 
   <section id="v-talk" hidden>
     <div class="chips" id="ttopics"></div>
-    <div id="tlog"></div>
-    <div class="tdock">
+    <div class="call">
+      <div class="orb" id="t-orb" data-s="idle"><span id="t-state">テーマを選んで「話しはじめる」</span></div>
+      <button class="btn pri big" id="t-go" type="button">話しはじめる</button>
       <div class="ttools">
+        <button class="chip" id="t-done" type="button" hidden>話し終わった</button>
+        <button class="chip" id="t-again" type="button">もう一回聞く</button>
         <button class="chip" id="t-hint" type="button">なんて言えばいい？</button>
-        <button class="chip" id="t-slow" type="button" aria-pressed="false">ゆっくり</button>
-        <button class="chip" id="t-review" type="button">ふりかえり</button>
+        <button class="chip" id="t-sub" type="button" aria-pressed="false">字幕</button>
         <button class="chip" id="t-restart" type="button">はじめから</button>
       </div>
-      <div id="tmicrow"></div>
-      <div class="tin"><input id="t-inp" lang="en" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="send" placeholder="英語で返事（日本語まじりでもOK）"><button class="btn pri" id="t-send" type="button">送る</button></div>
+      <div id="thelp"></div>
     </div>
+    <div id="tlog" hidden></div>
+    <div id="trev"></div>
   </section>
 
   <section id="v-add" hidden>
@@ -733,98 +737,146 @@ function renderCard(){
 }
 function next(){stopAll();if(recState){try{recState.mr.onstop=()=>recState&&0;recState.mr.stop();recState.stream.getTracks().forEach(t=>t.stop())}catch(e){}recState=null}if(rec){rec.onend=null;rec.abort();rec=null}pos++;revealed=false;judged=null;renderCard()}
 
-/* talk: free talk with the teacher on the Mac mini */
+/* talk: voice call with the teacher on the Mac mini */
 const TALK_API=(new URLSearchParams(location.search).get("api"))||"https://english.wavo.jp";
 const TTOPICS=[["free","フリートーク"],["intro","自己紹介"],["online","オンラインレッスン"],["travel","旅行・お店"],["trouble","聞き返し練習"]];
-let talk={topic:"free",msgs:[],slow:false},tbusy=false,trec=null;
+let talk={topic:"free",msgs:[],sub:false};
 try{const s=JSON.parse(localStorage.getItem("talk-v1")||"null");if(s&&Array.isArray(s.msgs))talk=Object.assign(talk,s)}catch(e){}
-const tsave=()=>{try{localStorage.setItem("talk-v1",JSON.stringify(talk))}catch(e){}};
-function tpass(){try{return localStorage.getItem("talk-pass")||""}catch(e){return ""}}
-function tspeak(text){try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.lang="en-US";u.rate=talk.slow?0.75:0.95;
-  const vs=speechSynthesis.getVoices().filter(v=>v.lang==="en-US");const v=vs.find(v=>/Premium|Enhanced/.test(v.name))||vs.find(v=>/Samantha|Ava|Evan/.test(v.name))||vs[0];if(v)u.voice=v;speechSynthesis.speak(u)}catch(e){}}
-function tscroll(){const l=$("tlog").lastElementChild;if(l)l.scrollIntoView({block:"end",behavior:"smooth"})}
-function tnote(t,err){const n=h("div",{class:"tnote"+(err?" err":"")},t);$("tlog").append(n);tscroll();return n}
+const tsave=()=>{try{localStorage.setItem("talk-v1",JSON.stringify({topic:talk.topic,msgs:talk.msgs.slice(-60),sub:talk.sub}))}catch(e){}};
+const tpass=()=>{try{return localStorage.getItem("talk-pass")||""}catch(e){return ""}};
+const tAudio=new Audio();tAudio.playsInline=true;
+let call=false,tbusy=false,lastAudio="",lastLine="",actx=null,mic=null,vad=null;
+function tstate(s,t){$("t-orb").dataset.s=s;$("t-state").textContent=t;$("t-done").hidden=s!=="listen"&&s!=="heard"}
+function silentWav(){const n=800,b=new ArrayBuffer(44+n*2),v=new DataView(b);const w=(o,t)=>{for(let i=0;i<t.length;i++)v.setUint8(o+i,t.charCodeAt(i))};
+  w(0,"RIFF");v.setUint32(4,36+n*2,true);w(8,"WAVEfmt ");v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,16000,true);v.setUint32(28,32000,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,"data");v.setUint32(40,n*2,true);
+  return URL.createObjectURL(new Blob([b],{type:"audio/wav"}))}
+function renderSub(){
+  const L=$("tlog");L.hidden=!talk.sub;$("t-sub").setAttribute("aria-pressed",String(talk.sub));L.textContent="";
+  for(const m of talk.msgs){if(m.r==="t")L.append(h("div",{class:"tt"},h("div",{lang:"en"},m.en),m.ja?h("div",{class:"tja"},m.ja):""));else L.append(h("div",{class:"tu",lang:"en"},m.en))}
+}
 function renderTalk(){
-  const L=$("tlog");L.textContent="";
+  [...$("ttopics").children].forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.k===talk.topic)));
+  renderSub();
   if(!tpass()){
     const inp=h("input",{type:"password",placeholder:"合言葉",autocomplete:"off",style:"font-size:16px;border:1px solid var(--line);border-radius:12px;padding:12px"});
-    const ok=h("button",{class:"btn pri",type:"button",onclick:()=>{const v=inp.value.trim().toLowerCase();if(!v)return;try{localStorage.setItem("talk-pass",v)}catch(e){}renderTalk()}},"はじめる");
-    L.append(h("div",{class:"tbox"},h("b",{},"最初に合言葉を入れてください（1回だけ）"),inp,ok));return}
-  if(!talk.msgs.length)L.append(h("div",{class:"tnote"},"テーマを選ぶと先生から話しかけてきます。言えないところは日本語でも大丈夫です。"));
-  for(const m of talk.msgs){
-    if(m.r==="t"){const ja=h("div",{class:"tja"},m.ja||"");ja.hidden=true;
-      const tg=h("button",{class:"chip",type:"button",onclick:e=>{ja.hidden=!ja.hidden;e.currentTarget.textContent=ja.hidden?"訳を見る":"訳を隠す"}},"訳を見る");
-      L.append(h("div",{class:"tt"},h("div",{class:"en",lang:"en"},m.en),h("div",{class:"trow"},h("button",{class:"chip",type:"button",onclick:()=>tspeak(m.en)},"もう一回聞く"),tg),ja))}
-    else{L.append(h("div",{class:"tu"},h("div",{class:"en",lang:"en"},m.en)));
-      if(m.fix&&m.fix.better)L.append(h("div",{class:"tfix"},h("b",{},"こう言うと自然"),h("div",{class:"en",lang:"en"},m.fix.better),m.fix.ja?h("div",{class:"tja"},m.fix.ja):"",h("div",{class:"trow"},h("button",{class:"chip",type:"button",onclick:()=>tspeak(m.fix.better)},"聞く"))))}
+    $("thelp").replaceChildren(h("div",{class:"tbox"},h("b",{},"最初に合言葉を入れてください（1回だけ）"),inp,h("button",{class:"btn pri",type:"button",onclick:()=>{const v=inp.value.trim().toLowerCase();if(!v)return;try{localStorage.setItem("talk-pass",v)}catch(e){}$("thelp").textContent=""}},"OK")));
   }
-  [...$("ttopics").children].forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.k===talk.topic)));
-  $("t-slow").setAttribute("aria-pressed",String(talk.slow));
 }
 async function tcall(mode){
-  const r=await fetch(TALK_API+"/api/turn",{method:"POST",headers:{"Content-Type":"application/json","X-Pass":tpass()},body:JSON.stringify({topic:talk.topic,mode,msgs:talk.msgs})});
+  const r=await fetch(TALK_API+"/api/turn",{method:"POST",headers:{"Content-Type":"application/json","X-Pass":tpass()},body:JSON.stringify({topic:talk.topic,mode,voice:true,msgs:talk.msgs})});
   if(r.status===401){try{localStorage.removeItem("talk-pass")}catch(e){}renderTalk();throw {msg:"合言葉が違います。入れ直してください"}}
-  if(r.status===429)throw {msg:"きょう話せる回数の上限に来ました。また明日"};
-  if(!r.ok)throw {msg:"先生から返事が来ませんでした。もう一度送ってください"};
+  if(r.status===429)throw {msg:"きょう話せる回数の上限です。また明日"};
+  if(!r.ok)throw {msg:"先生から返事が来ませんでした"};
   return await r.json();
 }
-function tsetBusy(b){tbusy=b;["t-send","t-hint","t-review"].forEach(id=>$(id).disabled=b)}
-async function tturn(){
-  if(tbusy||!tpass())return;tsetBusy(true);const w=tnote("先生が考えています…");
-  try{const first=!talk.msgs.length;const v=await tcall(first?"start":"turn");w.remove();
-    const last=talk.msgs[talk.msgs.length-1];if(!first&&last&&last.r==="u"&&v.fix&&v.fix.better)last.fix={better:String(v.fix.better),ja:String(v.fix.ja||"")};
-    const en=String(v.teacher||"").trim();if(!en)throw {};
-    talk.msgs.push({r:"t",en,ja:String(v.teacher_ja||"")});tsave();renderTalk();tscroll();tspeak(en)}
-  catch(e){w.remove();tnote(e&&e.msg||"つながりませんでした。通信を確かめてもう一度送ってください",true)}
-  finally{tsetBusy(false)}
+function playLine(audio,text){
+  return new Promise(res=>{
+    if(audio){tAudio.onended=()=>res();tAudio.onerror=()=>res();tAudio.src=audio;tAudio.play().catch(()=>{fallback()});return}
+    fallback();
+    function fallback(){try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.lang="en-US";u.rate=0.9;u.onend=()=>res();u.onerror=()=>res();speechSynthesis.speak(u)}catch(e){res()}}
+  });
 }
-function tsend(text){const t=(text!=null?text:$("t-inp").value).trim();if(!t||tbusy)return;$("t-inp").value="";talk.msgs.push({r:"u",en:t});tsave();renderTalk();tscroll();tturn()}
+async function teacher(mode){
+  tbusy=true;tstate("think","先生が考えています…");
+  try{
+    const v=await tcall(mode);if(!call)return;
+    const last=talk.msgs[talk.msgs.length-1];
+    if(mode==="turn"&&last&&last.r==="u"&&v.fix&&v.fix.better)last.fix={better:String(v.fix.better),ja:String(v.fix.ja||"")};
+    const en=String(v.teacher||"").trim();if(!en)throw {msg:"先生から返事が来ませんでした"};
+    talk.msgs.push({r:"t",en,ja:String(v.teacher_ja||"")});tsave();renderSub();
+    lastAudio=v.audio||"";lastLine=en;
+    tstate("speak","先生が話しています");
+    await playLine(lastAudio,en);
+    tbusy=false;if(call)listen();
+  }catch(e){tbusy=false;if(!call)return;tend(false);tstate("idle",(e&&e.msg||"つながりませんでした")+"。「話しはじめる」でもう一度")}
+}
+async function openMic(){
+  const stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}});
+  if(actx&&actx.state==="suspended")await actx.resume().catch(()=>{});
+  const src=actx.createMediaStreamSource(stream),an=actx.createAnalyser();an.fftSize=1024;src.connect(an);
+  return {stream,an,buf:new Float32Array(an.fftSize)};
+}
+function closeMic(){if(vad){clearInterval(vad.timer);vad=null}if(mic){mic.stream.getTracks().forEach(t=>t.stop());mic=null}}
+async function listen(){
+  closeMic();
+  try{mic=await openMic()}catch(e){tend(false);tstate("idle","マイクが使えません。設定でマイクを許可してください");return}
+  const mr=new MediaRecorder(mic.stream),chunks=[];mr.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data)};mr.start();
+  tstate("listen","どうぞ話してください");
+  const t0=Date.now();let floor=0,nf=0,talking=false,spoke=0,quiet=0,last=Date.now();
+  const finish=()=>{if(!vad)return;clearInterval(vad.timer);vad=null;mr.onstop=()=>{closeMic();heard(chunks,mr.mimeType)};mr.stop()};
+  vad={finish,timer:setInterval(()=>{
+    if(!mic)return;mic.an.getFloatTimeDomainData(mic.buf);let s=0;for(const x of mic.buf)s+=x*x;const rms=Math.sqrt(s/mic.buf.length);
+    const now=Date.now(),dt=now-last;last=now;
+    if(now-t0<350){floor+=rms;nf++;return}
+    const thr=Math.max(0.012,(nf?floor/nf:0)*2.8);
+    if(rms>thr){if(!talking){talking=true;tstate("heard","聞いています…")}spoke+=dt;quiet=0}
+    else if(talking){quiet+=dt}
+    if(talking&&spoke>350&&quiet>1300)finish();
+    else if(now-t0>30000)finish();
+    else if(!talking&&now-t0>25000){finish()}
+  },60)};
+}
+async function heard(chunks,type){
+  if(!call)return;
+  tstate("think","聞き取っています…");
+  let text="";
+  try{if(!asrP||asrPct<100){tstate("think","準備中…（初回のみ）")}text=await transcribe(new Blob(chunks,{type:type||"audio/mp4"}))}catch(e){}
+  if(!call)return;
+  text=text.replace(/\s+/g," ").trim();
+  if(!text||text.length<2){tstate("listen","聞き取れませんでした。もう一度どうぞ");setTimeout(()=>{if(call)listen()},900);return}
+  talk.msgs.push({r:"u",en:text});tsave();renderSub();
+  teacher("turn");
+}
+function tend(review){
+  call=false;closeMic();try{tAudio.pause()}catch(e){}try{speechSynthesis.cancel()}catch(e){}
+  $("t-go").textContent="話しはじめる";$("t-go").classList.remove("stop");
+  tstate("idle",review?"おつかれさまでした":"「話しはじめる」で続きから");
+  if(review)treview();
+}
+async function tstart(){
+  if(!tpass()){renderTalk();return}
+  if(!actx){const AC=window.AudioContext||window.webkitAudioContext;actx=new AC()}
+  actx.resume().catch(()=>{});
+  try{tAudio.src=silentWav();tAudio.play().catch(()=>{})}catch(e){}
+  try{const st=await navigator.mediaDevices.getUserMedia({audio:true});st.getTracks().forEach(t=>t.stop())}catch(e){tstate("idle","マイクを許可してください");return}
+  call=true;$("t-go").textContent="終わる（ふりかえり）";$("t-go").classList.add("stop");$("trev").textContent="";$("thelp").textContent="";
+  loadASR().catch(()=>{});
+  const last=talk.msgs[talk.msgs.length-1];
+  teacher(!talk.msgs.length?"start":(last.r==="u"?"turn":"start"));
+}
 async function thint(){
-  if(tbusy||!tpass())return;if(!talk.msgs.length){tturn();return}
-  tsetBusy(true);const w=tnote("返し方を考えています…");
-  try{const v=await tcall("hint");w.remove();const box=h("div",{class:"tbox"},h("b",{},"こう返せます（押すと入ります）"));
-    for(const o of (v.options||[]).slice(0,3))box.append(h("button",{class:"opt",type:"button",onclick:()=>{$("t-inp").value=String(o.en||"");$("t-inp").focus();box.remove()}},h("div",{class:"en",lang:"en"},String(o.en||"")),h("div",{class:"tja"},String(o.ja||""))));
-    $("tlog").append(box);tscroll()}
-  catch(e){w.remove();tnote(e&&e.msg||"つながりませんでした",true)}finally{tsetBusy(false)}
+  if(!talk.msgs.length||!tpass())return;
+  const box=h("div",{class:"tbox"},h("b",{},"返し方を考えています…"));$("thelp").replaceChildren(box);
+  try{const r=await fetch(TALK_API+"/api/turn",{method:"POST",headers:{"Content-Type":"application/json","X-Pass":tpass()},body:JSON.stringify({topic:talk.topic,mode:"hint",msgs:talk.msgs})});const v=await r.json();
+    box.replaceChildren(h("b",{},"こう返せます"));
+    for(const o of (v.options||[]).slice(0,3))box.append(h("div",{class:"opt"},h("div",{class:"en",lang:"en"},String(o.en||"")),h("div",{class:"tja"},String(o.ja||""))));
+  }catch(e){box.replaceChildren(h("b",{},"返し方を出せませんでした"))}
 }
 async function treview(){
-  if(tbusy||!tpass())return;if(!talk.msgs.some(m=>m.r==="u")){tnote("少し話してから押してください");return}
-  tsetBusy(true);const w=tnote("ふりかえりを作っています…");
-  try{const v=await tcall("review");w.remove();const box=h("div",{class:"tbox"},h("b",{},"きょうのふりかえり"),h("div",{},String(v.good||"")));
-    const list=(v.phrases||[]).slice(0,3);
-    for(const o of list)box.append(h("div",{class:"opt"},h("div",{class:"en",lang:"en"},String(o.en||"")),h("div",{class:"tja"},String(o.ja||"")),h("div",{class:"trow"},h("button",{class:"chip",type:"button",onclick:()=>tspeak(String(o.en||""))},"聞く"),h("button",{class:"chip",type:"button",onclick:e=>{addOwn(String(o.ja||""),String(o.en||""));e.currentTarget.textContent="追加しました";e.currentTarget.disabled=true}},"フレーズ帳に追加"))));
-    $("tlog").append(box);tscroll()}
-  catch(e){w.remove();tnote(e&&e.msg||"つながりませんでした",true)}finally{tsetBusy(false)}
+  if(!talk.msgs.some(m=>m.r==="u"))return;
+  const box=h("div",{class:"tbox"},h("b",{},"ふりかえりを作っています…"));$("trev").replaceChildren(box);
+  try{const r=await fetch(TALK_API+"/api/turn",{method:"POST",headers:{"Content-Type":"application/json","X-Pass":tpass()},body:JSON.stringify({topic:talk.topic,mode:"review",msgs:talk.msgs})});const v=await r.json();
+    box.replaceChildren(h("b",{},"きょうのふりかえり"),h("div",{},String(v.good||"")));
+    const fixes=talk.msgs.filter(m=>m.r==="u"&&m.fix&&m.fix.better).slice(-5);
+    if(fixes.length){box.append(h("b",{},"言い直してもらったところ"));for(const m of fixes)box.append(h("div",{class:"opt"},h("div",{class:"tja",lang:"en"},"あなた："+m.en),h("div",{class:"en",lang:"en"},m.fix.better),m.fix.ja?h("div",{class:"tja"},m.fix.ja):""))}
+    box.append(h("b",{},"覚えたいフレーズ"));
+    for(const o of (v.phrases||[]).slice(0,3))box.append(h("div",{class:"opt"},h("div",{class:"en",lang:"en"},String(o.en||"")),h("div",{class:"tja"},String(o.ja||"")),h("div",{class:"trow"},h("button",{class:"chip",type:"button",onclick:e=>{addOwn(String(o.ja||""),String(o.en||""));e.currentTarget.textContent="追加しました";e.currentTarget.disabled=true}},"フレーズ帳に追加"))));
+  }catch(e){box.replaceChildren(h("b",{},"ふりかえりを作れませんでした"))}
 }
-function tmic(){
-  const row=$("tmicrow");row.textContent="";
-  if(USE_WHISPER){row.append(whisperMic(t=>tsend(t)));return}
-  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR)return;
-  const mic=h("button",{class:"btn mic",type:"button"},"🎤 話す");
-  mic.addEventListener("click",()=>{
-    if(trec){trec.stop();return}
-    try{speechSynthesis.cancel()}catch(e){}
-    trec=new SR();trec.lang="en-US";trec.interimResults=true;let fin="";
-    mic.textContent="聞いています…（タップで終了）";mic.classList.add("on");
-    trec.onresult=e=>{let it="";for(const r of e.results){if(r.isFinal)fin=r[0].transcript;else it=r[0].transcript}$("t-inp").value=fin||it};
-    trec.onend=()=>{trec=null;mic.textContent="🎤 話す";mic.classList.remove("on");const v=$("t-inp").value.trim();if(v)tsend(v)};
-    trec.start();
-  });
-  row.append(mic);
-}
-for(const [k,n] of TTOPICS){const b=h("button",{class:"chip",type:"button","data-k":k},n);b.addEventListener("click",()=>{if(tbusy)return;if(talk.topic===k&&talk.msgs.length)return;talk.topic=k;talk.msgs=[];tsave();renderTalk();tturn()});$("ttopics").append(b)}
-$("t-send").addEventListener("click",()=>tsend());
-$("t-inp").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.isComposing){e.preventDefault();tsend()}});
-$("t-hint").addEventListener("click",thint);$("t-review").addEventListener("click",treview);
-$("t-restart").addEventListener("click",()=>{if(tbusy)return;talk.msgs=[];tsave();renderTalk();tturn()});
-$("t-slow").addEventListener("click",()=>{talk.slow=!talk.slow;tsave();renderTalk()});
+for(const [k,n] of TTOPICS){const b=h("button",{class:"chip",type:"button","data-k":k},n);b.addEventListener("click",()=>{if(call)return;if(talk.topic!==k){talk.topic=k;talk.msgs=[];tsave()}renderTalk();tstate("idle","「話しはじめる」を押すと先生から話しかけてきます")});$("ttopics").append(b)}
+$("t-go").addEventListener("click",()=>{if(call)tend(true);else tstart()});
+$("t-done").addEventListener("click",()=>{if(vad)vad.finish()});
+$("t-again").addEventListener("click",async()=>{if(!lastLine||tbusy)return;if(call&&vad){clearInterval(vad.timer);vad=null;closeMic()}tstate("speak","先生が話しています");await playLine(lastAudio,lastLine);if(call)listen();else tstate("idle","「話しはじめる」で続きから")});
+$("t-hint").addEventListener("click",thint);
+$("t-sub").addEventListener("click",()=>{talk.sub=!talk.sub;tsave();renderSub()});
+$("t-restart").addEventListener("click",()=>{if(call)tend(false);talk.msgs=[];tsave();lastLine="";lastAudio="";renderTalk();$("trev").textContent="";$("thelp").textContent="";tstate("idle","「話しはじめる」を押すと先生から話しかけてきます")});
 
 /* tabs & controls */
 function show(tab){
   for(const t of ["list","practice","talk","add"]){$("v-"+t).hidden=t!==tab;$("t-"+t).setAttribute("aria-selected",String(t===tab))}
   if(tab==="practice"){buildDeck();renderCard();if(USE_WHISPER)loadASR().catch(()=>{});loadSim().catch(()=>{})}else{stopAll()}
   if(tab==="list")renderList();
-  if(tab==="talk"){renderTalk();tmic();tscroll();if(USE_WHISPER)loadASR().catch(()=>{})}
+  if(tab==="talk"){renderTalk();loadASR().catch(()=>{})}else if(call){tend(false)}
 }
 document.querySelectorAll(".tabs button").forEach(b=>b.addEventListener("click",()=>show(b.dataset.tab)));
 document.querySelectorAll("#filters [data-f]").forEach(b=>b.addEventListener("click",()=>{filter=b.dataset.f;document.querySelectorAll("#filters [data-f]").forEach(x=>x.setAttribute("aria-pressed",String(x===b)));renderList()}));
@@ -852,7 +904,7 @@ $("addform").addEventListener("submit",e=>{
 function addOwn(jp,en){if(!en)return;if(all().some(p=>p.en.toLowerCase()===en.toLowerCase())){toast("もう入っています");return}store.custom.push({id:"c"+Date.now(),jp,en,pat:""});save();renderProgress();toast("フレーズ帳に追加しました")}
 function renderAll(){renderProgress();renderList();if(!$("v-practice").hidden){buildDeck();renderCard()}}
 
-const BUILD="2026-12-17-english";
+const BUILD="2026-12-17-call";
 fetch("version.txt?t="+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.text():"").then(v=>{v=v.trim();if(v&&v!==BUILD&&!location.search.includes(encodeURIComponent(v)))location.replace(location.pathname+"?v="+encodeURIComponent(v))}).catch(()=>{});
 loadLocal();applySettings();loadVoices();
 if("speechSynthesis" in window)speechSynthesis.addEventListener?.("voiceschanged",()=>{loadVoices();applySettings()});

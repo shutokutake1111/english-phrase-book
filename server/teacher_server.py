@@ -6,7 +6,7 @@ WAVOS とは別に動く小さな窓口。127.0.0.1:8810 で待ち、Cloudflare 
 - 合言葉は pass.sha256（ハッシュだけ・git に入れない）。1日の回数に上限
 - 会話の中身は残さない。logs/usage.jsonl に使った量（トークン数）だけ残す
 """
-import hashlib, json, os, re, subprocess, threading, time
+import base64, hashlib, json, os, re, subprocess, tempfile, threading, time
 from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
 from pathlib import Path
 
@@ -66,8 +66,11 @@ How to talk:
 - Each turn: react briefly to what he said, then ask ONE simple question or give one simple prompt. Max 2 short sentences, about 25 words.
 - Prefer situations where he can use the phrases in his phrase book (below). Use them naturally yourself too.
 - Never lecture. Never ask two questions at once.
+- This is a spoken lesson (like a phone call): he hears your line and answers by voice. His words come from speech recognition, so ignore small recognition errors and guess what he meant.
+- If his English had a mistake, naturally say the correct form inside your reaction (a recast, e.g. "Oh, you went to an onsen yesterday!"), without telling him he was wrong.
+- Write only words to be spoken: no emoji, no lists, no brackets.
 About his last message ("fix"):
-- If he wrote Japanese or a mix, put the natural English for what he meant in fix.better.
+- If he used Japanese words or a mix, put the natural English for what he meant in fix.better.
 - If his English was clearly wrong or unnatural, put a more natural version in fix.better, close to his own words and simple.
 - If his English was fine (small casual differences are fine), fix is null. Do not nitpick.
 - fix.ja is a short note in plain Japanese (under 30 characters).
@@ -109,6 +112,15 @@ def ask_claude(topic, msgs, mode):
     if not m:
         raise ValueError("no json")
     return json.loads(m.group(0))
+
+
+def voice(text):
+    """フレーズ帳のお手本と同じ Ava の声で読み上げた音声（m4a）を data URI で返す。"""
+    with tempfile.TemporaryDirectory() as d:
+        a, m = os.path.join(d, "a.aiff"), os.path.join(d, "a.m4a")
+        subprocess.run(["/usr/bin/say", "-v", "Ava (Premium)", "-r", "170", "-o", a, text], check=True, timeout=30)
+        subprocess.run(["/usr/bin/afconvert", "-f", "m4af", "-d", "aac", "-c", "1", "-b", "48000", a, m], check=True, timeout=30, capture_output=True)
+        return "data:audio/mp4;base64," + base64.b64encode(open(m, "rb").read()).decode()
 
 
 def count_today():
@@ -169,7 +181,13 @@ class H(BaseHTTPRequestHandler):
         if not count_today():
             return self.reply(429, {"error": "daily_limit"})
         try:
-            return self.reply(200, ask_claude(str(body.get("topic", "free")), msgs, mode))
+            res = ask_claude(str(body.get("topic", "free")), msgs, mode)
+            if body.get("voice") and mode in ("start", "turn") and res.get("teacher"):
+                try:
+                    res["audio"] = voice(str(res["teacher"])[:600])
+                except Exception:
+                    pass
+            return self.reply(200, res)
         except Exception as e:
             return self.reply(502, {"error": "teacher_failed", "kind": type(e).__name__})
 
