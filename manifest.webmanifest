@@ -1,1 +1,1 @@
-{"name":"Wavolish","short_name":"Wavolish","start_url":"./","display":"standalone","background_color":"#F2F4F7","theme_color":"#F2F4F7","icons":[{"src":"icon-180.png","sizes":"180x180","type":"image/png"},{"src":"icon-512.png","sizes":"512x512","type":"image/png"}]}
+{"name":"Wavolish","short_name":"Wavolish","start_url":"./","display":"standalone","background_color":"#F2F4F7","theme_color":"#F2F4F7","icons":[{"src":"icon-180.png?v=b","sizes":"180x180","type":"image/png"},{"src":"icon-512.png?v=b","sizes":"512x512","type":"image/png"}]}
