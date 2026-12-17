@@ -900,7 +900,7 @@ const TTOPICS=[["kaeshi","返しの型"],["free","フリートーク"],["intro",
 const TKEY=PERSON==="tokutake"?"talk-v1":"talk-v1-"+PERSON;
 let talk={topic:"free",msgs:[],sub:false,teacher:"emma",cam:true};
 try{const s=JSON.parse(localStorage.getItem(TKEY)||"null");if(s&&Array.isArray(s.msgs))talk=Object.assign(talk,s)}catch(e){}
-const tsave=()=>{try{localStorage.setItem(TKEY,JSON.stringify({topic:talk.topic,msgs:talk.msgs.slice(-60),sub:talk.sub,teacher:talk.teacher,learner:PERSON,cam:talk.cam}))}catch(e){}};
+const tsave=()=>{try{localStorage.setItem(TKEY,JSON.stringify({topic:talk.topic,msgs:talk.msgs.slice(-60),sub:talk.sub,teacher:talk.teacher,cam:talk.cam,slow:!!talk.slow}))}catch(e){}};
 const tAudio=new Audio();tAudio.playsInline=true;
 const TEACH={
   emma:{name:"Emma",skin:"#F4D5BC",hair:"#5A3A2A",shirt:"#2E7D8C",long:true},
@@ -962,14 +962,14 @@ function renderTalk(){
   renderSub();
 }
 async function tcall(mode){
-  const r=await fetch(TALK_API+"/api/turn",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({topic:talk.topic,mode,voice:true,teacher:talk.teacher,learner:PERSON,msgs:talk.msgs})});
+  const r=await fetch(TALK_API+"/api/turn",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({topic:talk.topic,mode,voice:true,slow:!!talk.slow,teacher:talk.teacher,learner:PERSON,msgs:talk.msgs})});
   if(r.status===429)throw {msg:"きょう話せる回数の上限です。また明日"};
   if(!r.ok)throw {msg:"先生から返事が来ませんでした"};
   return await r.json();
 }
 function playLine(audio,text){
   return new Promise(res=>{
-    if(audio){tAudio.onended=()=>{mouth(0);res()};tAudio.onerror=()=>{mouth(0);res()};tAudio.src=audio;const ep=actx?envelope(audio):Promise.resolve(null);tAudio.play().then(()=>ep.then(lipSync)).catch(()=>{fallback()});return}
+    if(audio){tAudio.onended=()=>{mouth(0);res()};tAudio.onerror=()=>{mouth(0);res()};tAudio.src=audio;tAudio.preservesPitch=true;tAudio.playbackRate=talk.slow?0.8:1;const ep=actx?envelope(audio):Promise.resolve(null);tAudio.play().then(()=>ep.then(lipSync)).catch(()=>{fallback()});return}
     fallback();
     function fallback(){try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.lang="en-US";u.rate=0.9;u.onend=()=>{lipFlap(false);res()};u.onerror=()=>{lipFlap(false);res()};lipFlap(true);speechSynthesis.speak(u)}catch(e){res()}}
   });
@@ -1036,6 +1036,9 @@ async function heard(chunks,type){
   text=text.replace(/\s+/g," ").trim();
   tlogEv("asr",{len:text.length});
   if(!text||text.length<2){tstate("listen","聞き取れませんでした。もう一度どうぞ");setTimeout(()=>{if(call)listen()},900);return}
+  /* 「ゆっくり話して」と言われたら先生の声をゆっくりに、「速く・普通の速さで」で元に戻す */
+  if(/\b(slow|slowly|slower)\b/i.test(text))talk.slow=true;
+  else if(/\b(faster|speed up|normal speed|usual speed)\b/i.test(text))talk.slow=false;
   talk.msgs.push({r:"u",en:text});tsave();renderSub();
   teacher("turn");
 }
@@ -1139,7 +1142,7 @@ $("addform").addEventListener("submit",e=>{
 function addOwn(jp,en){if(!en)return;if(all().some(p=>p.en.toLowerCase()===en.toLowerCase())){toast("もう入っています");return}store.custom.push({id:"c"+Date.now(),jp,en,pat:""});save();renderProgress();toast("フレーズ帳に追加しました")}
 function renderAll(){renderProgress();renderList();if(!$("v-practice").hidden){buildDeck();renderCard()}}
 
-const BUILD="2026-12-17-review3";
+const BUILD="2026-12-17-slow";
 fetch("version.txt?t="+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.text():"").then(v=>{v=v.trim();if(v&&v!==BUILD&&!location.search.includes(encodeURIComponent(v)))location.replace(location.pathname+"?v="+encodeURIComponent(v))}).catch(()=>{});
 loadLocal();applySettings();loadVoices();
 if(all().some(p=>store.mastered[p.id]))pmode="pick";syncP();

@@ -149,11 +149,11 @@ def ask_claude(topic, msgs, mode, name="Emma", who="tokutake"):
     return json.loads(m.group(0))
 
 
-def voice(text, who="Ava (Premium)"):
+def voice(text, who="Ava (Premium)", slow=False):
     """フレーズ帳のお手本と同じ Ava の声で読み上げた音声（m4a）を data URI で返す。"""
     with tempfile.TemporaryDirectory() as d:
         a, m = os.path.join(d, "a.aiff"), os.path.join(d, "a.m4a")
-        subprocess.run(["/usr/bin/say", "-v", who, "-r", "170", "-o", a, text], check=True, timeout=30)
+        subprocess.run(["/usr/bin/say", "-v", who, "-r", "130" if slow else "170", "-o", a, text], check=True, timeout=30)
         subprocess.run(["/usr/bin/afconvert", "-f", "m4af", "-d", "aac", "-c", "1", "-b", "48000", a, m], check=True, timeout=30, capture_output=True)
         return "data:audio/mp4;base64," + base64.b64encode(open(m, "rb").read()).decode()
 
@@ -259,7 +259,7 @@ class H(BaseHTTPRequestHandler):
             res = ask_claude(str(body.get("topic", "free")), msgs, mode, name, learner if learner in LEARNERS else "tokutake")
             if body.get("voice") and mode in ("start", "turn") and res.get("teacher"):
                 try:
-                    res["audio"] = voice(str(res["teacher"])[:600], who)
+                    res["audio"] = voice(str(res["teacher"])[:600], who, bool(body.get("slow")))
                 except Exception:
                     pass
             return self.reply(200, res)
