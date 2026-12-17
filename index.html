@@ -10,7 +10,7 @@
 <meta name="apple-mobile-web-app-title" content="Wavolish">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="color-scheme" content="light">
-<meta name="theme-color" content="#F2F4F7">
+<meta name="theme-color" content="#F4F6FA">
 <link rel="apple-touch-icon" href="icon-180.png?v=b">
 <link rel="icon" href="icon-180.png?v=b">
 <link rel="manifest" href="manifest.webmanifest">
@@ -45,26 +45,59 @@
   --navy:#5B86D6; --red:#E8655D; --accent:#7EA4EC; --accent-fg:#0F1522; --soft:#1F2C47; --ok:#4CC28A; --ok-soft:#173528; --warn:#E0A84A; color-scheme:dark}
 *{box-sizing:border-box}
 body{background:var(--bg);color:var(--fg);font-family:var(--f-jp);font-size:15px;line-height:1.6}
-.stripe{height:8px;background:repeating-linear-gradient(-45deg,var(--red) 0 14px,transparent 14px 22px,var(--navy) 22px 36px,transparent 36px 44px)}
-.wrap{max-width:680px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:20px 48px;display:flex;flex-direction:column;gap:18px}
+.wrap{max-width:680px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:14px calc(96px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:16px}
 header{display:flex;flex-direction:column;gap:10px}
-h1{margin:0;font-size:22px;font-weight:700;text-wrap:balance}
+h1{margin:0}
 .meta{display:flex;justify-content:space-between;align-items:center;gap:12px;font-family:var(--f-mono);font-size:12px;color:var(--muted);letter-spacing:.04em}
 .bar{height:6px;border-radius:3px;background:var(--line);overflow:hidden}
 .bar>i{display:block;height:100%;background:var(--ok);width:0;transition:width .4s}
-.tabs{display:grid;grid-template-columns:repeat(4,1fr);background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:4px;gap:4px;position:sticky;top:env(safe-area-inset-top,0px);z-index:5}
+.tabs{position:fixed;left:0;right:0;bottom:0;z-index:15;display:grid;grid-template-columns:repeat(4,1fr);background:rgba(255,255,255,.94);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-top:1px solid var(--line);padding:6px max(6px,env(safe-area-inset-right,0px)) calc(4px + env(safe-area-inset-bottom,0px)) max(6px,env(safe-area-inset-left,0px))}
 body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--bg)}
-.tabs button{border:0;background:transparent;color:var(--muted);font:inherit;font-weight:700;padding:10px 0;border-radius:9px;cursor:pointer}
-.tabs button[aria-selected="true"]{background:var(--accent);color:var(--accent-fg)}
+.tabs button{border:0;background:transparent;color:var(--muted);font:inherit;font-size:11px;font-weight:700;padding:4px 0;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:1px;-webkit-tap-highlight-color:transparent}
+.tabs button svg{width:25px;height:25px}
+.tabs button[aria-selected="true"]{color:var(--accent)}
+.tabs button[aria-selected="true"] svg{stroke-width:2.4}
+.top{display:flex;flex-direction:row;align-items:center;gap:10px}
+.top img{width:32px;height:32px;border-radius:9px}
+.top h1{font-family:var(--f-en);font-size:22px;font-weight:800;letter-spacing:-.01em}
+section{display:flex;flex-direction:column;gap:12px}
+.chips.scroller{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-inline:-16px;padding:2px 16px}
+.scroller::-webkit-scrollbar{display:none}
+.scroller .chip{flex:none}
+.tool{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.psum{font-weight:700;font-size:14px;color:var(--fg)}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:8px}
+.panel .scroller{margin-inline:-14px;padding-inline:14px}
+.plbl{font-size:12px;font-weight:700;color:var(--muted);margin-top:4px}
+.chip.pri{background:var(--accent);color:var(--accent-fg);border-color:transparent;font-weight:700}
+.lnk{border:0;background:none;color:var(--accent);font-weight:700;cursor:pointer;padding:4px 0}
+.hero{background:linear-gradient(135deg,#2A56A6,#16306A);color:#fff;border-radius:22px;padding:22px 22px 20px;position:relative;overflow:hidden}
+.hero::after{content:"";position:absolute;right:-24px;top:26px;width:150px;height:30px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 170 30'%3E%3Cpath d='M5 15q20-20 40 0t40 0t40 0t40 0' fill='none' stroke='%23E8655D' stroke-width='7' stroke-linecap='round'/%3E%3C/svg%3E") no-repeat;opacity:.9}
+.hl{font-size:13px;opacity:.85}
+.hn{font-size:16px;font-weight:700}
+.hn b{font-family:var(--f-en);font-size:48px;font-weight:800;line-height:1.1;margin-right:4px}
+.hs{font-size:13px;opacity:.85}
+.hbtns{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.btn.big2{min-width:0;padding:16px 8px;font-size:16px;border-radius:14px}
+.sec{display:flex;justify-content:space-between;align-items:center;font-weight:700;font-size:14px;color:var(--muted);margin-top:6px}
+.hlist{display:flex;flex-direction:column;gap:8px}
+.hrow{display:flex;gap:10px;align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:10px 12px}
+.hrow .t{min-width:0}
+.hrow .en{font-size:16px}
+.hrow .jp{font-size:12.5px}
 button{font:inherit;color:inherit}
 button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .chips{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .chip{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:5px 12px;font-size:13px;cursor:pointer;color:var(--muted)}
 .chip[aria-pressed="true"]{border-color:var(--accent);color:var(--accent);background:var(--soft);font-weight:700}
 .chip.end{margin-left:auto}
-.list{display:flex;flex-direction:column;background:var(--surface);border:1px solid var(--line);border-radius:14px;overflow:hidden}
-.row{display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:start;padding:12px 14px;border-top:1px solid var(--line)}
-.row:first-child{border-top:0}
+.list{display:flex;flex-direction:column;gap:10px}
+.row{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:start;padding:14px;background:var(--surface);border:1px solid var(--line);border-radius:16px}
+.row .no{display:none}
+.row .ab>.who{display:none}
+.row .ab .txt>.en{order:-1}
+.row .jp{font-size:13px}
+.row .acts .ib{width:36px;height:36px}
 .no{padding-top:22px;font-family:var(--f-mono);font-size:11px;color:var(--muted);width:2.4em;font-variant-numeric:tabular-nums}
 .txt{min-width:0;display:flex;flex-direction:column;gap:2px}
 .jp{font-size:14px;color:var(--muted)}
@@ -79,7 +112,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .ib.del{color:var(--red)}
 .empty{padding:28px 16px;text-align:center;color:var(--muted)}
 /* practice */
-.card{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:28px 22px;display:flex;flex-direction:column;gap:16px;min-height:300px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:20px;box-shadow:0 2px 10px rgba(22,34,58,.05);padding:24px 20px;display:flex;flex-direction:column;gap:16px;min-height:300px}
 .card .cnt{font-family:var(--f-mono);font-size:12px;color:var(--muted);display:flex;justify-content:space-between}
 .card .q{font-size:22px;font-weight:700;text-wrap:balance}
 .card .a{font-family:var(--f-en);font-size:28px;font-weight:800;line-height:1.25;text-wrap:balance;color:var(--accent)}
@@ -143,7 +176,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .re .ri .who{margin-top:5px;font-family:inherit;font-size:11px}
 .ib.sm{width:30px;height:30px;border-radius:8px;flex:none}
 .ib.sm svg{width:15px;height:15px}
-.settings{display:flex;flex-wrap:wrap;gap:14px;font-size:13px;color:var(--muted);align-items:center}
+.settings{display:flex;flex-wrap:wrap;gap:10px 14px;font-size:13px;color:var(--muted);align-items:center}
 .settings label{display:flex;gap:6px;align-items:center}
 select,input,textarea{font:inherit;color:var(--fg);background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:8px 10px}
 .settings select{padding:5px 8px;max-width:180px}
@@ -155,61 +188,77 @@ form{background:var(--surface);border:1px solid var(--line);border-radius:14px;p
 #f-en{font-family:var(--f-en);font-weight:700;font-size:17px}
 .inrow{display:flex;gap:8px}
 .inrow input{flex:1;min-width:0}
-.sh{padding:9px 14px;background:var(--soft);color:var(--navy);font-weight:700;font-size:13px;border-top:1px solid var(--line)}
-.sh:first-child{border-top:0}
+.sh{padding:12px 2px 0;color:var(--muted);font-weight:700;font-size:13px}
+.sh:first-child{padding-top:0}
 .ab{display:flex;gap:8px;align-items:flex-start}
 .ab>.txt{flex:1}
 .who{flex:none;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-family:var(--f-mono);font-size:11px;font-weight:700;background:var(--accent);color:var(--accent-fg);margin-top:3px}
 .who.b{background:var(--red);color:#fff}
 .re .rh{display:flex;gap:6px;align-items:center}
 .card .ab .en{font-size:19px}
-.toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--fg);color:var(--bg);padding:10px 18px;border-radius:999px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:20}
+.toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--fg);color:var(--bg);padding:10px 18px;border-radius:999px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:20}
 .toast.show{opacity:1}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 
 </head>
 <body>
-<div class="stripe"></div>
 <div class="wrap">
-  <header>
-    <h1>Wavolish</h1>
-    <div class="meta"><span id="prog">0 / 0 覚えた</span><span id="where">この端末に保存</span></div>
-    <div class="bar"><i id="progbar"></i></div>
-  </header>
+  <header class="top"><img src="icon-180.png?v=b" alt=""><h1>Wavolish</h1></header>
 
-  <nav class="tabs" role="tablist">
-    <button role="tab" id="t-list" aria-selected="true" data-tab="list">一覧</button>
-    <button role="tab" id="t-practice" aria-selected="false" data-tab="practice">練習</button>
-    <button role="tab" id="t-talk" aria-selected="false" data-tab="talk">会話</button>
-    <button role="tab" id="t-add" aria-selected="false" data-tab="add">追加</button>
-  </nav>
+  <section id="v-home">
+    <div class="hero">
+      <div class="hl">いま覚えているフレーズ</div>
+      <div class="hn"><b id="h-n">0</b>個</div>
+      <div class="hs" id="h-sub"></div>
+    </div>
+    <div class="hbtns">
+      <button class="btn pri big2" id="h-practice" type="button">練習する</button>
+      <button class="btn big2" id="h-talk" type="button">先生と話す</button>
+    </div>
+    <div class="sec"><span>✓を入れたフレーズ</span><button class="lnk" id="h-pick" type="button">選びなおす</button></div>
+    <div class="hlist" id="h-list"></div>
+  </section>
 
-  <section id="v-list">
-    <div class="chips" id="scenes" style="margin-bottom:10px"></div>
-    <div class="chips" id="filters" style="margin-bottom:12px">
-      <button class="chip" data-f="all" aria-pressed="true">すべて</button>
-      <button class="chip" data-f="todo" aria-pressed="false">未習得</button>
-      <button class="chip" data-f="done" aria-pressed="false">覚えた</button>
-      <button class="chip end" id="show-re" aria-pressed="true">返し方</button>
-      <button class="chip" id="hide-en" aria-pressed="false">英語を隠す</button>
+  <section id="v-list" hidden>
+    <div class="chips scroller" id="scenes"></div>
+    <div class="tool">
+      <button class="chip" id="l-view" type="button" aria-expanded="false">表示 ▾</button>
+      <button class="chip pri" id="l-add" type="button">＋ 追加</button>
+    </div>
+    <div class="panel" id="l-panel" hidden>
+      <div class="plbl">出すフレーズ</div>
+      <div class="chips" id="filters">
+        <button class="chip" data-f="all" aria-pressed="true">すべて</button>
+        <button class="chip" data-f="done" aria-pressed="false">✓あり</button>
+        <button class="chip" data-f="todo" aria-pressed="false">✓なし</button>
+      </div>
+      <div class="plbl">見え方</div>
+      <div class="chips">
+        <button class="chip" id="show-re" aria-pressed="true">返し方・会話例</button>
+        <button class="chip" id="hide-en" aria-pressed="false">英語を隠す</button>
+      </div>
     </div>
     <div class="list" id="list"></div>
   </section>
 
   <section id="v-practice" hidden>
-    <div style="display:flex;flex-direction:column;gap:14px">
+    <div class="tool"><span class="psum" id="psum"></span><button class="chip" id="p-set" type="button" aria-expanded="false">設定 ▾</button></div>
+    <div class="panel" id="p-panel" hidden>
+      <div class="plbl">出すフレーズ</div>
+      <div class="chips" id="pfilters">
+        <button class="chip" data-p="pick" aria-pressed="false" id="pickchip">✓だけ</button>
+        <button class="chip" data-p="todo" aria-pressed="true">✓なし</button>
+        <button class="chip" data-p="all" aria-pressed="false">全部</button>
+      </div>
+      <div class="plbl">場面</div>
+      <div class="chips scroller" id="pscenes"></div>
+      <div class="plbl">練習のしかた</div>
       <div class="chips" id="pkinds">
         <button class="chip" data-k="say" aria-pressed="true">言う練習</button>
         <button class="chip" data-k="reply" aria-pressed="false">受け答え練習</button>
       </div>
-      <div class="chips" id="pscenes"></div>
-      <div class="chips" id="pfilters">
-        <button class="chip" data-p="todo" aria-pressed="true">未習得から</button>
-        <button class="chip" data-p="all" aria-pressed="false">全部</button>
-        <button class="chip" data-p="pick" aria-pressed="false" id="pickchip">✓だけ</button>
-      </div>
-      <div class="card" id="card"></div>
+      <div class="plbl">音声</div>
       <div class="settings">
         <label>速さ <select id="s-rate"><option value="0.6">ゆっくり</option><option value="0.8">やや遅め</option><option value="0.95">ふつう</option><option value="1.1">速め</option></select></label>
         <label>繰り返し <select id="s-reps"><option value="1">1回</option><option value="3">3回</option><option value="5">5回</option></select></label>
@@ -217,10 +266,11 @@ form{background:var(--surface);border:1px solid var(--line);border-radius:14px;p
         <label>追加分の声 <select id="s-voice"></select></label>
       </div>
     </div>
+    <div class="card" id="card"></div>
   </section>
 
   <section id="v-talk" hidden>
-    <div class="chips" id="ttopics"></div>
+    <div class="chips scroller" id="ttopics"></div>
     <div class="chips" id="tteach"></div>
     <div class="call">
       <div class="stage" id="t-stage" data-s="idle">
@@ -245,16 +295,24 @@ form{background:var(--surface);border:1px solid var(--line);border-radius:14px;p
   </section>
 
   <section id="v-add" hidden>
+    <div class="tool"><button class="lnk" id="a-back" type="button">← フレーズに戻る</button></div>
     <form id="addform" autocomplete="off">
       <label class="f"><span>日本語</span><input id="f-jp" required placeholder="例：駅までどれくらいかかりますか？"></label>
       <label class="f"><span>ENGLISH</span>
         <div class="inrow"><input id="f-en" required placeholder="How long does it take to the station?" lang="en"><button type="button" class="ib play" id="f-play" aria-label="発音を聞く"></button></div>
       </label>
       <label class="f"><span>型（任意）</span><input id="f-pat" placeholder="How long does it take to ___?" lang="en"></label>
-      <button class="btn pri" type="submit">フレーズ帳に追加</button>
+      <button class="btn pri" type="submit">追加する</button>
     </form>
   </section>
 </div>
+
+<nav class="tabs" role="tablist">
+  <button role="tab" id="t-home" aria-selected="true" data-tab="home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11 12 4l9 7"/><path d="M5 10v10h14V10"/></svg><span>ホーム</span></button>
+  <button role="tab" id="t-list" aria-selected="false" data-tab="list"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h11"/></svg><span>フレーズ</span></button>
+  <button role="tab" id="t-practice" aria-selected="false" data-tab="practice"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span>練習</span></button>
+  <button role="tab" id="t-talk" aria-selected="false" data-tab="talk"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4z"/></svg><span>会話</span></button>
+</nav>
 <div class="toast" id="toast"></div>
 
 <script>
@@ -563,10 +621,17 @@ const wait=ms=>new Promise(r=>setTimeout(r,ms));
 let playToken=0;
 
 /* progress */
-function renderProgress(){renderPickCount();
-  const n=all().length,d=all().filter(p=>store.mastered[p.id]).length;
-  $("prog").textContent=d+" / "+n+" 覚えた";$("progbar").style.width=(n?d/n*100:0)+"%";
+function renderProgress(){renderPickCount();renderHome()}
+function renderHome(){
+  const L=all(),ps=L.filter(p=>store.mastered[p.id]);
+  $("h-n").textContent=ps.length;$("h-sub").textContent="全"+L.length+"フレーズから選んでいます";
+  $("h-practice").textContent=ps.length?"練習する（"+ps.length+"）":"練習する";
+  const H=$("h-list");H.innerHTML="";
+  if(!ps.length){H.append(h("div",{class:"empty"},"フレーズの画面で、覚えたいものに✓を入れてください（10個くらいがおすすめ）。"));return}
+  for(const p of ps)H.append(h("div",{class:"hrow"},h("button",{class:"ib play sm","aria-label":"発音を聞く",html:ICON.play,onclick:()=>say(p.en)}),h("div",{class:"t"},h("div",{class:"en",lang:"en"},p.en),h("div",{class:"jp"},p.jp))));
 }
+function pSummary(){const e=$("psum");if(e)e.textContent=({pick:"✓だけ",todo:"✓なし",all:"全部"}[pmode])+"・"+(pscene==="all"?"すべての場面":sceneName(pscene))+"・"+(pkind==="say"?"言う練習":"受け答え")+"（"+deck.length+"）"}
+function syncP(){document.querySelectorAll("#pfilters [data-p]").forEach(x=>x.setAttribute("aria-pressed",String(x.dataset.p===pmode)));const ks=["all",...SCENES.map(s=>s[0])];[...$("pscenes").children].forEach((x,i)=>x.setAttribute("aria-pressed",String(ks[i]===pscene)));document.querySelectorAll("#pkinds [data-k]").forEach(x=>x.setAttribute("aria-pressed",String(x.dataset.k===pkind)))}
 
 /* list */
 function paraBlock(t){const ps=PARAS[t];if(!ps)return null;const b=h("div",{class:"re"},h("div",{class:"rh"},"段落ごと"));for(const [en,jp] of ps)b.append(h("div",{class:"ri"},h("button",{class:"ib play sm","aria-label":"この段落を聞く",html:ICON.play,onclick:()=>say(en)}),h("div",{},h("div",{class:"ren",lang:"en"},en),h("div",{class:"rjp"},jp))));return b}
@@ -695,7 +760,7 @@ function buildDeck(){
   if(pmode==="todo")src=src.filter(p=>!store.mastered[p.id]);
   if(pmode==="pick")src=src.filter(p=>store.mastered[p.id]);
   if(pkind==="reply")src=src.filter(p=>p.re&&p.re.length);
-  deck=src.slice().sort(()=>Math.random()-.5);pos=0;revealed=false;judged=null;
+  deck=src.slice().sort(()=>Math.random()-.5);pos=0;revealed=false;judged=null;pSummary();
 }
 const cands=p=>pkind==="reply"?p.re.map(r=>[r[0],r[0]]):[[p.en,p.en],...(ALTS[p.en]||[]).map(a=>[a,p.en])];
 function judgeBest(alts,p){let best=null;for(const t of alts)for(const [c,base] of cands(p)){const j=judge(t,c);j.ans=base;if(c!==base){if(j.mark==="x")continue;j.alt=true;j.disp=base.split(/\s+/);j.ok=j.disp.map(()=>true);if(j.mark==="tri")j.near=c}if(!best||RANK[j.mark]>RANK[best.mark]||(j.mark===best.mark&&j.score>best.score))best=j}return best}
@@ -732,13 +797,13 @@ function renderCard(){
   const C=$("card");C.innerHTML="";
   const isR=pkind==="reply";
   if(!deck.length){
-    C.append(h("div",{class:"q"},pmode==="pick"?"✓を入れたフレーズがありません":pmode==="todo"?"未習得のフレーズはありません 🎉":"このグループにフレーズがありません"),
+    C.append(h("div",{class:"q"},pmode==="pick"?"✓を入れたフレーズがありません":pmode==="todo"?"✓なしのフレーズはありません":"このグループにフレーズがありません"),
       h("div",{class:"jp"},pmode==="pick"?"一覧で、練習したいフレーズの✓を押してください。"+(pscene!=="all"?"上の場面を「すべて」にすると、ほかの場面で入れたものも出ます。":""):pmode==="todo"?"「全部」で復習するか、「追加」タブで新しいフレーズを入れましょう。":"「追加」タブからフレーズを入れられます。"));return}
   if(pos>=deck.length){
     C.append(h("div",{class:"q"},"1周おわりました"),h("div",{class:"jp"},deck.length+" フレーズを練習しました。"),h("div",{class:"grow"}),
       h("div",{class:"btns"},h("button",{class:"btn pri",onclick:()=>{buildDeck();renderCard()}},"もう1周")));return}
   const p=deck[pos];
-  C.append(h("div",{class:"cnt"},h("span",{},(pos+1)+" / "+deck.length),h("span",{},sceneName(p.scene)+"・"+(store.mastered[p.id]?"覚えた":"未習得"))));
+  C.append(h("div",{class:"cnt"},h("span",{},(pos+1)+" / "+deck.length),h("span",{},sceneName(p.scene)+(store.mastered[p.id]?"・✓":""))));
   if(isR)C.append(aLine(p));
   if(!revealed){
     if(isR)C.append(h("div",{class:"ab"},h("span",{class:"who b"},"B"),h("div",{class:"txt"},h("div",{class:"q"},p.re[0][1]),h("div",{class:"jp"},"Bになって英語で返す（もう1つの返し方でも◯）"))));
@@ -987,7 +1052,9 @@ $("t-restart").addEventListener("click",()=>{if(call)tend(false);talk.msgs=[];ts
 
 /* tabs & controls */
 function show(tab){
-  for(const t of ["list","practice","talk","add"]){$("v-"+t).hidden=t!==tab;$("t-"+t).setAttribute("aria-selected",String(t===tab))}
+  for(const t of ["home","list","practice","talk","add"])$("v-"+t).hidden=t!==tab;
+  for(const t of ["home","list","practice","talk"])$("t-"+t).setAttribute("aria-selected",String(t===tab||(tab==="add"&&t==="list")));
+  window.scrollTo(0,0);if(tab==="home")renderHome();
   if(tab==="practice"){buildDeck();renderCard();if(USE_WHISPER)loadASR().catch(()=>{});loadSim().catch(()=>{})}else{stopAll()}
   if(tab==="list")renderList();
   if(tab==="talk"){renderTalk();loadASR().catch(()=>{})}else if(call){tend(false)}
@@ -1007,6 +1074,11 @@ $("s-reps").addEventListener("change",e=>{store.settings.reps=+e.target.value;sa
 $("s-gender").addEventListener("change",e=>{store.settings.gender=e.target.value;save();say("Nice to meet you.")});
 $("s-voice").addEventListener("change",e=>{store.settings.voice=e.target.value;save();say("Hello! This is how I sound.")});
 $("f-play").innerHTML=ICON.play;
+function panel(btn,pn){$(btn).addEventListener("click",e=>{const o=$(pn).hidden;$(pn).hidden=!o;e.currentTarget.setAttribute("aria-expanded",String(o));e.currentTarget.textContent=e.currentTarget.textContent.replace(/[▾▴]/,o?"▴":"▾")})}
+panel("l-view","l-panel");panel("p-set","p-panel");
+$("l-add").addEventListener("click",()=>show("add"));$("a-back").addEventListener("click",()=>show("list"));
+$("h-talk").addEventListener("click",()=>show("talk"));$("h-pick").addEventListener("click",()=>show("list"));
+$("h-practice").addEventListener("click",()=>{pmode=all().some(p=>store.mastered[p.id])?"pick":"todo";pscene="all";syncP();show("practice")});
 $("f-play").addEventListener("click",()=>{const t=$("f-en").value.trim();if(t)say(t);else toast("英語を入力してください")});
 $("addform").addEventListener("submit",e=>{
   e.preventDefault();
@@ -1018,9 +1090,10 @@ $("addform").addEventListener("submit",e=>{
 function addOwn(jp,en){if(!en)return;if(all().some(p=>p.en.toLowerCase()===en.toLowerCase())){toast("もう入っています");return}store.custom.push({id:"c"+Date.now(),jp,en,pat:""});save();renderProgress();toast("フレーズ帳に追加しました")}
 function renderAll(){renderProgress();renderList();if(!$("v-practice").hidden){buildDeck();renderCard()}}
 
-const BUILD="2026-12-17-icon";
+const BUILD="2026-12-17-ui";
 fetch("version.txt?t="+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.text():"").then(v=>{v=v.trim();if(v&&v!==BUILD&&!location.search.includes(encodeURIComponent(v)))location.replace(location.pathname+"?v="+encodeURIComponent(v))}).catch(()=>{});
 loadLocal();applySettings();loadVoices();
+if(all().some(p=>store.mastered[p.id]))pmode="pick";syncP();
 if("speechSynthesis" in window)speechSynthesis.addEventListener?.("voiceschanged",()=>{loadVoices();applySettings()});
 renderAll();
 </script>
