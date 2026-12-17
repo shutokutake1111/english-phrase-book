@@ -1,0 +1,181 @@
+#!/usr/bin/python3
+"""英会話の先生（フレーズ帳の「会話」タブ用）。
+
+WAVOS とは別に動く小さな窓口。127.0.0.1:8810 で待ち、Cloudflare の eigo.wavo.jp から届く。
+- 先生の返事は claude -p で作る。メモ・CLAUDE.md・道具・MCP は一切読ませない（空の設定フォルダ・--tools ""）
+- 合言葉は pass.sha256（ハッシュだけ・git に入れない）。1日の回数に上限
+- 会話の中身は残さない。logs/usage.jsonl に使った量（トークン数）だけ残す
+"""
+import hashlib, json, os, re, subprocess, threading, time
+from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+APP = HERE.parent / "index.html"
+SANDBOX = HERE / "sandbox"            # claude を動かす空のフォルダ
+CLAUDE_HOME = HERE / ".claude-home"   # 空の設定フォルダ（本人のメモや設定を読ませない）
+LOGS = HERE / "logs"
+PASS_FILE = HERE / "pass.sha256"
+STATE = HERE / "state.json"
+PORT = 8810
+DAILY_LIMIT = 200
+ORIGINS = {"https://shutokutake1111.github.io", "http://127.0.0.1:8765"}
+CLAUDE = str(Path.home() / ".local/bin/claude")
+MODEL = "sonnet"
+
+for d in (SANDBOX, CLAUDE_HOME, LOGS):
+    d.mkdir(exist_ok=True)
+lock = threading.Lock()
+
+ME = ("His name is Shu. He is from Japan and lives in Nagano. He runs a business that sells Japanese trading cards "
+      "online, mostly to customers overseas. He talks with customers from all over the world, so he is learning English. "
+      "He is still a beginner and just started an English conversation school.")
+SCENE_JA = {"intro": "自己紹介", "greet": "あいさつ", "aizuchi": "相づち", "free": "フリートーク", "trouble": "困ったとき",
+            "thanks": "お礼・おわび", "bye": "別れ際", "online": "オンラインレッスン", "travel": "旅行・お店"}
+TOPICS = {
+    "free": "casual free talk about daily life, hobbies, weekends, food and travel",
+    "intro": "first meeting in a lesson: ask him to introduce himself, then ask follow-up questions about him",
+    "online": "start of an online lesson, with small trouble like sound or internet problems, and him asking the teacher for help",
+    "travel": "role-play: you play a shop clerk, waiter or local person, and he is a traveler",
+    "trouble": "you sometimes speak a bit fast or use one unknown word on purpose, so he practices asking again or asking for the meaning",
+}
+
+_phr = {"mtime": 0, "text": ""}
+
+
+def phrases():
+    """フレーズ帳（index.html）から場面ごとの一覧を読む。書き換わったら読み直す。"""
+    m = APP.stat().st_mtime
+    if m != _phr["mtime"]:
+        lines = APP.read_text(encoding="utf-8").split("\n")
+        rows = [json.loads(l.strip().rstrip(",")) for l in lines if l.startswith(' ["')]
+        ids = json.loads(next(l for l in lines if l.startswith("const SCENE_IDS="))[len("const SCENE_IDS="):].rstrip().rstrip(";"))
+        out = []
+        for k, v in ids.items():
+            if k in SCENE_JA:
+                out.append("[" + SCENE_JA[k] + "] " + " / ".join(rows[n - 1][1] for n in v if n != 200 and len(rows[n - 1][1]) < 120))
+        _phr.update(mtime=m, text="\n".join(out))
+    return _phr["text"]
+
+
+def system_prompt():
+    return f"""You are a kind, patient English conversation teacher in a one-to-one lesson with a Japanese adult beginner.
+About the learner: {ME}
+How to talk:
+- Speak like a real teacher in a live lesson: warm, natural, easy English (A2 level, common words, short sentences).
+- Each turn: react briefly to what he said, then ask ONE simple question or give one simple prompt. Max 2 short sentences, about 25 words.
+- Prefer situations where he can use the phrases in his phrase book (below). Use them naturally yourself too.
+- Never lecture. Never ask two questions at once.
+About his last message ("fix"):
+- If he wrote Japanese or a mix, put the natural English for what he meant in fix.better.
+- If his English was clearly wrong or unnatural, put a more natural version in fix.better, close to his own words and simple.
+- If his English was fine (small casual differences are fine), fix is null. Do not nitpick.
+- fix.ja is a short note in plain Japanese (under 30 characters).
+Always answer with one JSON object only, no other text.
+His phrase book:
+{phrases()}"""
+
+
+TASKS = {
+    "start": 'Start the lesson: greet him briefly and open the theme with one easy question. Return {"teacher":"English line","teacher_ja":"natural Japanese translation","fix":null}.',
+    "turn": 'Write your next turn. Return {"teacher":"English line","teacher_ja":"natural Japanese translation","fix":null or {"better":"natural English for his LAST message","ja":"short Japanese note"}}.',
+    "hint": 'He does not know what to say next. Suggest 2 easy replies to your last line, using his phrase book when it fits. Return {"options":[{"en":"...","ja":"Japanese meaning"},{"en":"...","ja":"..."}]}.',
+    "review": 'The lesson is over. In Japanese, write one short sentence on what he did well, then up to 3 useful English phrases from this talk he should remember (prefer natural versions of what he tried to say). Return {"good":"Japanese sentence","phrases":[{"en":"...","ja":"Japanese meaning"}]}.',
+}
+
+
+def ask_claude(topic, msgs, mode):
+    talk = "\n".join(("Teacher: " if m.get("r") == "t" else "Learner: ") + str(m.get("en", ""))[:400] for m in msgs[-30:])
+    user = f"Lesson theme: {TOPICS.get(topic, TOPICS['free'])}\n\nConversation so far:\n{talk or '(nothing yet)'}\n\n{TASKS[mode]}"
+    tok = subprocess.run(["/usr/bin/security", "find-generic-password", "-s", "wavos-claude-oauth-token", "-w"],
+                         capture_output=True, text=True).stdout.strip()
+    env = {"PATH": "/usr/bin:/bin", "HOME": str(Path.home()), "CLAUDE_CONFIG_DIR": str(CLAUDE_HOME),
+           "CLAUDE_CODE_DISABLE_AUTO_MEMORY": "1", "LANG": "en_US.UTF-8"}
+    if tok:
+        env["CLAUDE_CODE_OAUTH_TOKEN"] = tok
+    cmd = [CLAUDE, "-p", "--model", MODEL, "--output-format", "json", "--tools", "", "--strict-mcp-config",
+           "--setting-sources", "", "--no-session-persistence", "--system-prompt", system_prompt()]
+    t0 = time.time()
+    r = subprocess.run(cmd, input=user, capture_output=True, text=True, cwd=SANDBOX, env=env, timeout=90)
+    out = json.loads(r.stdout or "{}")
+    u = out.get("usage") or {}
+    with open(LOGS / "usage.jsonl", "a") as f:
+        f.write(json.dumps({"t": time.strftime("%F %T"), "mode": mode, "sec": round(time.time() - t0, 1), "token": bool(tok),
+                            "in": u.get("input_tokens"), "cache_read": u.get("cache_read_input_tokens"),
+                            "cache_write": u.get("cache_creation_input_tokens"), "out": u.get("output_tokens"),
+                            "err": out.get("is_error") or (r.returncode != 0)}) + "\n")
+    text = out.get("result") or ""
+    m = re.search(r"\{.*\}", text, re.S)
+    if not m:
+        raise ValueError("no json")
+    return json.loads(m.group(0))
+
+
+def count_today():
+    with lock:
+        today = time.strftime("%F")
+        try:
+            s = json.loads(STATE.read_text())
+        except Exception:
+            s = {}
+        if s.get("day") != today:
+            s = {"day": today, "n": 0}
+        if s["n"] >= DAILY_LIMIT:
+            return False
+        s["n"] += 1
+        STATE.write_text(json.dumps(s))
+        return True
+
+
+class H(BaseHTTPRequestHandler):
+    def cors(self):
+        o = self.headers.get("Origin", "")
+        if o in ORIGINS:
+            self.send_header("Access-Control-Allow-Origin", o)
+            self.send_header("Vary", "Origin")
+            self.send_header("Access-Control-Allow-Headers", "Content-Type, X-Pass")
+            self.send_header("Access-Control-Allow-Methods", "POST, OPTIONS")
+
+    def reply(self, code, obj):
+        b = json.dumps(obj, ensure_ascii=False).encode()
+        self.send_response(code)
+        self.cors()
+        self.send_header("Content-Type", "application/json; charset=utf-8")
+        self.send_header("Content-Length", str(len(b)))
+        self.end_headers()
+        self.wfile.write(b)
+
+    def do_OPTIONS(self):
+        self.send_response(204)
+        self.cors()
+        self.end_headers()
+
+    def do_POST(self):
+        if self.path != "/api/turn":
+            return self.reply(404, {"error": "not_found"})
+        try:
+            want = PASS_FILE.read_text().strip()
+        except Exception:
+            return self.reply(503, {"error": "no_pass"})
+        got = hashlib.sha256(self.headers.get("X-Pass", "").strip().lower().encode()).hexdigest()
+        if got != want:
+            return self.reply(401, {"error": "bad_pass"})
+        try:
+            body = json.loads(self.rfile.read(min(int(self.headers.get("Content-Length", 0)), 200_000)) or b"{}")
+            mode = body.get("mode") if body.get("mode") in TASKS else "turn"
+            msgs = body.get("msgs") if isinstance(body.get("msgs"), list) else []
+        except Exception:
+            return self.reply(400, {"error": "bad_request"})
+        if not count_today():
+            return self.reply(429, {"error": "daily_limit"})
+        try:
+            return self.reply(200, ask_claude(str(body.get("topic", "free")), msgs, mode))
+        except Exception as e:
+            return self.reply(502, {"error": "teacher_failed", "kind": type(e).__name__})
+
+    def log_message(self, *a):
+        pass
+
+
+if __name__ == "__main__":
+    ThreadingHTTPServer(("127.0.0.1", PORT), H).serve_forever()

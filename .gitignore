@@ -1,0 +1,5 @@
+server/pass.sha256
+server/state.json
+server/logs/
+server/sandbox/
+server/.claude-home/
