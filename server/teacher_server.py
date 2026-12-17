@@ -19,7 +19,11 @@ PASS_FILE = HERE / "pass.sha256"
 STATE = HERE / "state.json"
 PORT = 8810
 DAILY_LIMIT = 200
-ORIGINS = {"https://shutokutake1111.github.io", "http://127.0.0.1:8765"}
+ORIGINS = {"https://english.wavo.jp", "https://shutokutake1111.github.io", "http://127.0.0.1:8765"}
+# アプリ本体（Wavolish）として配るファイル。ここに無いもの（server/ など）は出さない
+STATIC = {"index.html": "text/html; charset=utf-8", "version.txt": "text/plain; charset=utf-8",
+          "audio.json": "application/json", "manifest.webmanifest": "application/manifest+json",
+          "icon-180.png": "image/png", "icon-512.png": "image/png"}
 CLAUDE = str(Path.home() / ".local/bin/claude")
 MODEL = "sonnet"
 
@@ -163,6 +167,35 @@ class H(BaseHTTPRequestHandler):
         self.send_header("Content-Length", str(len(b)))
         self.end_headers()
         self.wfile.write(b)
+
+    def do_GET(self, head=False):
+        path, _, query = self.path.partition("?")
+        name = "index.html" if path == "/" else path.lstrip("/")
+        if name in STATIC:
+            f, ctype = APP.parent / name, STATIC[name]
+        elif re.fullmatch(r"splash/[0-9x]+\.png", name):
+            f, ctype = APP.parent / name, "image/png"
+        else:
+            return self.reply(404, {"error": "not_found"})
+        try:
+            b = f.read_bytes()
+        except Exception:
+            return self.reply(404, {"error": "not_found"})
+        self.send_response(200)
+        self.send_header("Content-Type", ctype)
+        self.send_header("Content-Length", str(len(b)))
+        if name in ("index.html", "version.txt"):
+            self.send_header("Cache-Control", "no-store")
+        elif name == "audio.json" and query.startswith("v="):
+            self.send_header("Cache-Control", "public, max-age=31536000, immutable")
+        else:
+            self.send_header("Cache-Control", "public, max-age=86400")
+        self.end_headers()
+        if not head:
+            self.wfile.write(b)
+
+    def do_HEAD(self):
+        self.do_GET(head=True)
 
     def do_OPTIONS(self):
         self.send_response(204)

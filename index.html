@@ -3,10 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>マイ英語フレーズ帳</title>
+<title>Wavolish</title>
+<script>if(location.hostname.endsWith("github.io")){let h="";try{const c=(JSON.parse(localStorage.getItem("phrasebook-v1")||"null")||{}).custom;if(c&&c.length)h="#import="+encodeURIComponent(JSON.stringify(c))}catch(e){}location.replace("https://english.wavo.jp/"+h)}</script>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="フレーズ帳">
+<meta name="apple-mobile-web-app-title" content="Wavolish">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="color-scheme" content="light">
 <meta name="theme-color" content="#F2F4F7">
@@ -172,7 +173,7 @@ form{background:var(--surface);border:1px solid var(--line);border-radius:14px;p
 <div class="stripe"></div>
 <div class="wrap">
   <header>
-    <h1>マイ英語フレーズ帳</h1>
+    <h1>Wavolish</h1>
     <div class="meta"><span id="prog">0 / 0 覚えた</span><span id="where">この端末に保存</span></div>
     <div class="bar"><i id="progbar"></i></div>
   </header>
@@ -512,7 +513,9 @@ let store={custom:[],mastered:{},settings:{rate:0.8,reps:3,voice:"",gender:"m"}}
 const LS="phrasebook-v1";
 
 
-function loadLocal(){try{const s=JSON.parse(localStorage.getItem(LS)||"null");if(s)merge(s)}catch(e){}}
+function loadLocal(){try{const s=JSON.parse(localStorage.getItem(LS)||"null");if(s)merge(s)}catch(e){}
+  /* GitHub 版から移ってきたとき、自分で追加したフレーズだけ引き継ぐ */
+  if(location.hash.startsWith("#import=")){try{const c=JSON.parse(decodeURIComponent(location.hash.slice(8)));if(Array.isArray(c)){for(const x of c)if(x&&x.en&&!store.custom.some(y=>y.en===x.en))store.custom.push(x);save()}}catch(e){}history.replaceState(null,"",location.pathname+location.search)}}
 function merge(s){store={custom:Array.isArray(s.custom)?s.custom:[],mastered:s.mastered&&typeof s.mastered==="object"?s.mastered:{},settings:Object.assign({rate:0.8,reps:3,voice:"",gender:"m"},s.settings||{})}}
 function save(){
   try{localStorage.setItem(LS,JSON.stringify(store))}catch(e){}
@@ -790,7 +793,7 @@ function renderCard(){
 function next(){stopAll();if(recState){try{recState.mr.onstop=()=>recState&&0;recState.mr.stop();recState.stream.getTracks().forEach(t=>t.stop())}catch(e){}recState=null}if(rec){rec.onend=null;rec.abort();rec=null}pos++;revealed=false;judged=null;renderCard()}
 
 /* talk: voice call with the teacher on the Mac mini */
-const TALK_API=(new URLSearchParams(location.search).get("api"))||"https://english.wavo.jp";
+const TALK_API=(new URLSearchParams(location.search).get("api"))||(location.hostname==="english.wavo.jp"?"":"https://english.wavo.jp");
 const TTOPICS=[["kaeshi","返しの型"],["free","フリートーク"],["intro","自己紹介"],["online","オンラインレッスン"],["travel","旅行・お店"],["trouble","聞き返し練習"]];
 let talk={topic:"free",msgs:[],sub:false,teacher:"emma",cam:true};
 try{const s=JSON.parse(localStorage.getItem("talk-v1")||"null");if(s&&Array.isArray(s.msgs))talk=Object.assign(talk,s)}catch(e){}
@@ -1015,7 +1018,7 @@ $("addform").addEventListener("submit",e=>{
 function addOwn(jp,en){if(!en)return;if(all().some(p=>p.en.toLowerCase()===en.toLowerCase())){toast("もう入っています");return}store.custom.push({id:"c"+Date.now(),jp,en,pat:""});save();renderProgress();toast("フレーズ帳に追加しました")}
 function renderAll(){renderProgress();renderList();if(!$("v-practice").hidden){buildDeck();renderCard()}}
 
-const BUILD="2026-12-17-cnt";
+const BUILD="2026-12-17-wavolish";
 fetch("version.txt?t="+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.text():"").then(v=>{v=v.trim();if(v&&v!==BUILD&&!location.search.includes(encodeURIComponent(v)))location.replace(location.pathname+"?v="+encodeURIComponent(v))}).catch(()=>{});
 loadLocal();applySettings();loadVoices();
 if("speechSynthesis" in window)speechSynthesis.addEventListener?.("voiceschanged",()=>{loadVoices();applySettings()});
