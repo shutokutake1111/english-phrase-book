@@ -989,7 +989,11 @@ async function heard(chunks,type){
   if(!call)return;
   tstate("think","聞き取っています…");
   let text="";
-  try{if(!asrP||asrPct<100){tstate("think","準備中…（初回のみ）")}text=await transcribe(new Blob(chunks,{type:type||"audio/mp4"}))}catch(e){tlogEv("asr_fail",{err:String(e&&(e.name||e.message)).slice(0,80)})}
+  const blob=new Blob(chunks,{type:type||"audio/mp4"});
+  for(let k=0;k<2&&call;k++){
+    try{if(!asrP||asrPct<100){const f=p=>tstate("think","準備中… "+p+"%（初回のみ）");asrListeners.add(f);tstate("think","準備中…（初回のみ）");try{await loadASR()}finally{asrListeners.delete(f)}tstate("think","聞き取っています…")}text=await transcribe(blob);break}
+    catch(e){tlogEv("asr_fail",{err:(String(e&&e.name)+": "+String(e&&e.message)).slice(0,100),why:k?"retry":"first"});asrP=null}
+  }
   if(!call)return;
   text=text.replace(/\s+/g," ").trim();
   tlogEv("asr",{len:text.length});
@@ -1083,7 +1087,7 @@ $("addform").addEventListener("submit",e=>{
 function addOwn(jp,en){if(!en)return;if(all().some(p=>p.en.toLowerCase()===en.toLowerCase())){toast("もう入っています");return}store.custom.push({id:"c"+Date.now(),jp,en,pat:""});save();renderProgress();toast("フレーズ帳に追加しました")}
 function renderAll(){renderProgress();renderList();if(!$("v-practice").hidden){buildDeck();renderCard()}}
 
-const BUILD="2026-12-17-nopass";
+const BUILD="2026-12-17-asrretry";
 fetch("version.txt?t="+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.text():"").then(v=>{v=v.trim();if(v&&v!==BUILD&&!location.search.includes(encodeURIComponent(v)))location.replace(location.pathname+"?v="+encodeURIComponent(v))}).catch(()=>{});
 loadLocal();applySettings();loadVoices();
 if(all().some(p=>store.mastered[p.id]))pmode="pick";syncP();
