@@ -59,6 +59,7 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 .tabs button[aria-selected="true"] svg{stroke-width:2.4}
 .top{display:flex;flex-direction:row;align-items:center;gap:10px}
 .top img{width:32px;height:32px;border-radius:9px}
+.who-sw{margin-left:auto;border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:6px 12px;font-weight:700;font-size:13px;color:var(--fg);cursor:pointer}
 .top h1{font-family:var(--f-en);font-size:22px;font-weight:800;letter-spacing:-.01em}
 section{display:flex;flex-direction:column;gap:12px}
 .chips.scroller{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-inline:-16px;padding:2px 16px}
@@ -205,7 +206,7 @@ form{background:var(--surface);border:1px solid var(--line);border-radius:14px;p
 </head>
 <body>
 <div class="wrap">
-  <header class="top"><img src="icon-180.png?v=b" alt=""><h1>Wavolish</h1></header>
+  <header class="top"><img src="icon-180.png?v=b" alt=""><h1>Wavolish</h1><button class="who-sw" id="who-sw" type="button"></button></header>
 
   <section id="v-home">
     <div class="hero">
@@ -569,7 +570,10 @@ const ICON={
 };
 
 let store={custom:[],mastered:{},settings:{rate:0.8,reps:3,voice:"",gender:"m"}};
-const LS="phrasebook-v1";
+/* 使う人（徳武・白倉）。端末ごとに覚え、人ごとに✓・追加・会話を分けて保存する */
+const PEOPLE={tokutake:"徳武",shirokura:"白倉"};
+let PERSON="tokutake";try{const v=localStorage.getItem("epb-person");if(PEOPLE[v])PERSON=v}catch(e){}
+const LS=PERSON==="tokutake"?"phrasebook-v1":"phrasebook-v1-"+PERSON;
 
 
 function loadLocal(){try{const s=JSON.parse(localStorage.getItem(LS)||"null");if(s)merge(s)}catch(e){}
@@ -888,9 +892,10 @@ function next(){stopAll();if(recState){try{recState.mr.onstop=()=>recState&&0;re
 /* talk: voice call with the teacher on the Mac mini */
 const TALK_API=(new URLSearchParams(location.search).get("api"))||(location.hostname==="english.wavo.jp"?"":"https://english.wavo.jp");
 const TTOPICS=[["kaeshi","返しの型"],["free","フリートーク"],["intro","自己紹介"],["online","オンラインレッスン"],["travel","旅行・お店"],["trouble","聞き返し練習"]];
+const TKEY=PERSON==="tokutake"?"talk-v1":"talk-v1-"+PERSON;
 let talk={topic:"free",msgs:[],sub:false,teacher:"emma",cam:true};
-try{const s=JSON.parse(localStorage.getItem("talk-v1")||"null");if(s&&Array.isArray(s.msgs))talk=Object.assign(talk,s)}catch(e){}
-const tsave=()=>{try{localStorage.setItem("talk-v1",JSON.stringify({topic:talk.topic,msgs:talk.msgs.slice(-60),sub:talk.sub,teacher:talk.teacher,cam:talk.cam}))}catch(e){}};
+try{const s=JSON.parse(localStorage.getItem(TKEY)||"null");if(s&&Array.isArray(s.msgs))talk=Object.assign(talk,s)}catch(e){}
+const tsave=()=>{try{localStorage.setItem(TKEY,JSON.stringify({topic:talk.topic,msgs:talk.msgs.slice(-60),sub:talk.sub,teacher:talk.teacher,learner:PERSON,cam:talk.cam}))}catch(e){}};
 const tAudio=new Audio();tAudio.playsInline=true;
 const TEACH={
   emma:{name:"Emma",skin:"#F4D5BC",hair:"#5A3A2A",shirt:"#2E7D8C",long:true},
@@ -952,7 +957,7 @@ function renderTalk(){
   renderSub();
 }
 async function tcall(mode){
-  const r=await fetch(TALK_API+"/api/turn",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({topic:talk.topic,mode,voice:true,teacher:talk.teacher,msgs:talk.msgs})});
+  const r=await fetch(TALK_API+"/api/turn",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({topic:talk.topic,mode,voice:true,teacher:talk.teacher,learner:PERSON,msgs:talk.msgs})});
   if(r.status===429)throw {msg:"きょう話せる回数の上限です。また明日"};
   if(!r.ok)throw {msg:"先生から返事が来ませんでした"};
   return await r.json();
@@ -1049,7 +1054,7 @@ async function tstart(){
 async function thint(){
   if(!talk.msgs.length)return;
   const box=h("div",{class:"tbox"},h("b",{},"返し方を考えています…"));$("thelp").replaceChildren(box);
-  try{const r=await fetch(TALK_API+"/api/turn",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({topic:talk.topic,mode:"hint",teacher:talk.teacher,msgs:talk.msgs})});const v=await r.json();
+  try{const r=await fetch(TALK_API+"/api/turn",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({topic:talk.topic,mode:"hint",teacher:talk.teacher,learner:PERSON,msgs:talk.msgs})});const v=await r.json();
     box.replaceChildren(h("b",{},"こう返せます"));
     for(const o of (v.options||[]).slice(0,3))box.append(h("div",{class:"opt"},h("div",{class:"en",lang:"en"},String(o.en||"")),h("div",{class:"tja"},String(o.ja||""))));
   }catch(e){box.replaceChildren(h("b",{},"返し方を出せませんでした"))}
@@ -1057,7 +1062,7 @@ async function thint(){
 async function treview(){
   if(!talk.msgs.some(m=>m.r==="u"))return;
   const box=h("div",{class:"tbox"},h("b",{},"振り返りを作っています…"));$("trev").replaceChildren(box);
-  try{const r=await fetch(TALK_API+"/api/turn",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({topic:talk.topic,mode:"review",teacher:talk.teacher,msgs:talk.msgs})});const v=await r.json();
+  try{const r=await fetch(TALK_API+"/api/turn",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({topic:talk.topic,mode:"review",teacher:talk.teacher,learner:PERSON,msgs:talk.msgs})});const v=await r.json();
     box.replaceChildren(h("b",{},"振り返り"),h("div",{},String(v.good||"")));
     const fixes=talk.msgs.filter(m=>m.r==="u"&&m.fix&&m.fix.better).slice(-5);
     if(fixes.length){box.append(h("b",{},"言い直してもらったところ"));for(const m of fixes)box.append(h("div",{class:"opt"},h("div",{class:"tja",lang:"en"},"あなた："+m.en),h("div",{class:"pl"},h("button",{class:"ib play sm","aria-label":"発音を聞く",html:ICON.play,onclick:()=>say(m.fix.better)}),h("div",{class:"en",lang:"en"},m.fix.better)),m.fix.ja?h("div",{class:"tja"},m.fix.ja):""))}
@@ -1100,6 +1105,8 @@ $("s-reps").addEventListener("change",e=>{store.settings.reps=+e.target.value;sa
 $("s-gender").addEventListener("change",e=>{store.settings.gender=e.target.value;save();say("Nice to meet you.")});
 $("s-voice").addEventListener("change",e=>{store.settings.voice=e.target.value;save();say("Hello! This is how I sound.")});
 $("f-play").innerHTML=ICON.play;
+$("who-sw").textContent=PEOPLE[PERSON]+"さん ⇄";
+$("who-sw").addEventListener("click",()=>{if(call){toast("会話を終えてから切り替えてください");return}const ks=Object.keys(PEOPLE),nx=ks[(ks.indexOf(PERSON)+1)%ks.length];try{localStorage.setItem("epb-person",nx)}catch(e){}location.reload()});
 function panel(btn,pn){$(btn).addEventListener("click",e=>{const o=$(pn).hidden;$(pn).hidden=!o;e.currentTarget.setAttribute("aria-expanded",String(o));e.currentTarget.textContent=e.currentTarget.textContent.replace(/[▾▴]/,o?"▴":"▾")})}
 panel("l-view","l-panel");panel("p-set","p-panel");
 $("l-add").addEventListener("click",()=>show("add"));$("a-back").addEventListener("click",()=>show("list"));
@@ -1116,7 +1123,7 @@ $("addform").addEventListener("submit",e=>{
 function addOwn(jp,en){if(!en)return;if(all().some(p=>p.en.toLowerCase()===en.toLowerCase())){toast("もう入っています");return}store.custom.push({id:"c"+Date.now(),jp,en,pat:""});save();renderProgress();toast("フレーズ帳に追加しました")}
 function renderAll(){renderProgress();renderList();if(!$("v-practice").hidden){buildDeck();renderCard()}}
 
-const BUILD="2026-12-17-maint";
+const BUILD="2026-12-17-people";
 fetch("version.txt?t="+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.text():"").then(v=>{v=v.trim();if(v&&v!==BUILD&&!location.search.includes(encodeURIComponent(v)))location.replace(location.pathname+"?v="+encodeURIComponent(v))}).catch(()=>{});
 loadLocal();applySettings();loadVoices();
 if(all().some(p=>store.mastered[p.id]))pmode="pick";syncP();

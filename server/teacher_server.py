@@ -33,6 +33,19 @@ lock = threading.Lock()
 ME = ("His name is Shu. He is from Japan and lives in Nagano. He runs a business that sells Japanese trading cards "
       "online, mostly to customers overseas. He talks with customers from all over the world, so he is learning English. "
       "He is still a beginner and just started an English conversation school.")
+# アプリの上で切り替える2人（2026-12-17 本人「徳武、白倉で切り替えて使いたい」）
+LEARNERS = {
+    "tokutake": (ME, False),
+    "shirokura": ("Her name is Reina. She is from Japan. She works with Shu in a small business that sells Japanese trading "
+                  "cards online, mostly to customers overseas, so she is learning English. She is still a beginner.", True),
+}
+
+
+def to_she(t):
+    """先生への指示は he で書いてあるので、白倉さんのときは she に直す"""
+    for a, b in ((r"\bhe\b", "she"), (r"\bHe\b", "She"), (r"\bhim\b", "her"), (r"\bhis\b", "her"), (r"\bHis\b", "Her")):
+        t = re.sub(a, b, t)
+    return t
 SCENE_JA = {"intro": "自己紹介", "kaeshi": "返しの型", "greet": "あいさつ", "aizuchi": "相づち", "free": "フリートーク", "trouble": "困ったとき",
             "thanks": "お礼・おわび", "bye": "別れ際", "online": "オンラインレッスン", "travel": "旅行・お店"}
 TOPICS = {
@@ -68,9 +81,10 @@ def phrases():
 TEACHERS = {"emma": ("Emma", "Ava (Premium)"), "jack": ("Jack", "Evan (Enhanced)")}
 
 
-def system_prompt(name="Emma"):
-    return f"""Your name is {name}. You are a kind, patient English conversation teacher in a one-to-one lesson with a Japanese adult beginner.
-About the learner: {ME}
+def system_prompt(name="Emma", who="tokutake"):
+    me, she = LEARNERS.get(who, LEARNERS["tokutake"])
+    t = f"""Your name is {name}. You are a kind, patient English conversation teacher in a one-to-one lesson with a Japanese adult beginner.
+About the learner: {me}
 How to talk:
 - Speak like a real teacher in a live lesson: warm, natural, easy English (A2 level, common words, short sentences).
 - Each turn: react briefly to what he said, then ask ONE simple question or give one simple prompt. Max 2 short sentences, about 25 words.
@@ -87,6 +101,7 @@ About his last message ("fix"):
 Always answer with one JSON object only, no other text.
 His phrase book:
 {phrases()}"""
+    return to_she(t) if she else t
 
 
 TASKS = {
@@ -97,9 +112,10 @@ TASKS = {
 }
 
 
-def ask_claude(topic, msgs, mode, name="Emma"):
+def ask_claude(topic, msgs, mode, name="Emma", who="tokutake"):
+    task = to_she(TASKS[mode]) if LEARNERS.get(who, LEARNERS["tokutake"])[1] else TASKS[mode]
     talk = "\n".join(("Teacher: " if m.get("r") == "t" else "Learner: ") + str(m.get("en", ""))[:400] for m in msgs[-30:])
-    user = f"Lesson theme: {TOPICS.get(topic, TOPICS['free'])}\n\nConversation so far:\n{talk or '(nothing yet)'}\n\n{TASKS[mode]}"
+    user = f"Lesson theme: {TOPICS.get(topic, TOPICS['free'])}\n\nConversation so far:\n{talk or '(nothing yet)'}\n\n{task}"
     tok = subprocess.run(["/usr/bin/security", "find-generic-password", "-s", "wavos-claude-oauth-token", "-w"],
                          capture_output=True, text=True).stdout.strip()
     env = {"PATH": "/usr/bin:/bin", "HOME": str(Path.home()), "CLAUDE_CONFIG_DIR": str(CLAUDE_HOME),
@@ -107,7 +123,7 @@ def ask_claude(topic, msgs, mode, name="Emma"):
     if tok:
         env["CLAUDE_CODE_OAUTH_TOKEN"] = tok
     cmd = [CLAUDE, "-p", "--model", MODEL, "--output-format", "json", "--tools", "", "--strict-mcp-config",
-           "--setting-sources", "", "--no-session-persistence", "--system-prompt", system_prompt(name)]
+           "--setting-sources", "", "--no-session-persistence", "--system-prompt", system_prompt(name, who)]
     t0 = time.time()
     r = subprocess.run(cmd, input=user, capture_output=True, text=True, cwd=SANDBOX, env=env, timeout=90)
     out = json.loads(r.stdout or "{}")
@@ -230,7 +246,8 @@ class H(BaseHTTPRequestHandler):
             return self.reply(429, {"error": "daily_limit"})
         try:
             name, who = TEACHERS.get(str(body.get("teacher", "emma")), TEACHERS["emma"])
-            res = ask_claude(str(body.get("topic", "free")), msgs, mode, name)
+            learner = str(body.get("learner", "tokutake"))
+            res = ask_claude(str(body.get("topic", "free")), msgs, mode, name, learner if learner in LEARNERS else "tokutake")
             if body.get("voice") and mode in ("start", "turn") and res.get("teacher"):
                 try:
                     res["audio"] = voice(str(res["teacher"])[:600], who)
