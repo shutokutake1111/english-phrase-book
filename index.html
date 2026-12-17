@@ -925,7 +925,7 @@ function renderTalk(){
   renderSub();
   if(!tpass()){
     const inp=h("input",{type:"password",placeholder:"合言葉",autocomplete:"off",style:"font-size:16px;border:1px solid var(--line);border-radius:12px;padding:12px"});
-    $("thelp").replaceChildren(h("div",{class:"tbox"},h("b",{},"最初に合言葉を入れてください（1回だけ）"),inp,h("button",{class:"btn pri",type:"button",onclick:()=>{const v=inp.value.trim().toLowerCase();if(!v)return;try{localStorage.setItem("talk-pass",v)}catch(e){}$("thelp").textContent=""}},"OK")));
+    $("thelp").replaceChildren(h("div",{class:"tbox"},h("b",{},"最初に合言葉を入れてください（1回だけ）"),inp,h("button",{class:"btn pri",type:"button",onclick:()=>{const v=inp.value.trim().toLowerCase();if(!v)return;try{localStorage.setItem("talk-pass",v)}catch(e){}$("thelp").textContent="";tstart()}},"OK")));
   }
 }
 async function tcall(mode){
@@ -1010,7 +1010,7 @@ function tend(review){
   if(review)treview();
 }
 async function tstart(){
-  if(!tpass()){renderTalk();return}
+  if(!tpass()){renderTalk();tstate("idle","下に合言葉を入れてください");setTimeout(()=>{const b=$("thelp");b.scrollIntoView({behavior:"smooth",block:"center"});b.querySelector("input")?.focus()},60);return}
   if(!actx){const AC=window.AudioContext||window.webkitAudioContext;actx=new AC()}
   actx.resume().catch(()=>{});
   try{tAudio.src=silentWav();tAudio.play().catch(()=>{})}catch(e){}
@@ -1090,7 +1090,7 @@ $("addform").addEventListener("submit",e=>{
 function addOwn(jp,en){if(!en)return;if(all().some(p=>p.en.toLowerCase()===en.toLowerCase())){toast("もう入っています");return}store.custom.push({id:"c"+Date.now(),jp,en,pat:""});save();renderProgress();toast("フレーズ帳に追加しました")}
 function renderAll(){renderProgress();renderList();if(!$("v-practice").hidden){buildDeck();renderCard()}}
 
-const BUILD="2026-12-17-ui";
+const BUILD="2026-12-17-pass";
 fetch("version.txt?t="+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.text():"").then(v=>{v=v.trim();if(v&&v!==BUILD&&!location.search.includes(encodeURIComponent(v)))location.replace(location.pathname+"?v="+encodeURIComponent(v))}).catch(()=>{});
 loadLocal();applySettings();loadVoices();
 if(all().some(p=>store.mastered[p.id]))pmode="pick";syncP();
