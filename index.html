@@ -156,7 +156,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .tbox{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:8px}
 .tbox .opt{border:1px solid var(--line);border-radius:12px;padding:10px 12px}
 .tbox .opt .en{font-weight:700}
-.tbox .rv{display:flex;flex-direction:column;gap:4px}.rv-l{font-size:12px;font-weight:700;color:var(--muted);margin-top:4px}.rv-me{color:var(--fg)}.rv-good{color:var(--accent,#1e3a6e)}.rv-note{color:#c0392b}
+.tbox .rv{display:flex;flex-direction:column;gap:4px}.rv-l{font-size:12px;font-weight:700;color:var(--muted);margin-top:4px}.rv-me{color:var(--fg)}.rv-good{color:var(--accent,#1e3a6e)}.rv-note{color:#c0392b}.rv-alt{font-weight:600}
 .tbox .pl{display:flex;gap:8px;align-items:center}
 .trow{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
 .tin input{flex:1;font-size:16px;border:1px solid var(--line);border-radius:12px;padding:12px;background:var(--surface);color:var(--fg)}
@@ -1084,7 +1084,8 @@ async function treview(){
       items.push(h("div",{class:"opt rv"},
         h("div",{class:"rv-l"},"先生"),last?pl(String(last.en||""),"en"):h("div",{},"（はじめの一言）"),last&&last.ja?h("div",{class:"tja"},last.ja):"",
         h("div",{class:"rv-l"},"あなた"),h("div",{class:"rv-me",lang:"en"},m.en),
-        h("div",{class:"rv-l"},t.ok?"このままでOK":"こう答えるとよい"),better?pl(better,"en rv-good"):"",t.ja?h("div",{class:"tja"},String(t.ja)):"",t.note?h("div",{class:"tja rv-note"},String(t.note)):""));
+        h("div",{class:"rv-l"},t.ok?"このままでOK":"こう答えるとよい"),better?pl(better,"en rv-good"):"",t.ja?h("div",{class:"tja"},String(t.ja)):"",t.note?h("div",{class:"tja rv-note"},String(t.note)):"",
+        ...((Array.isArray(t.alts)&&t.alts.length)?[h("div",{class:"rv-l"},"ほかの返し方"),...t.alts.slice(0,2).flatMap(a=>[pl(String(a.en||""),"en rv-alt"),a.ja?h("div",{class:"tja"},String(a.ja)):""])]:[])));
       last=null}
     if(items.length){box.append(h("b",{},"会話の流れ"),...items)}
     box.append(h("b",{},"覚えたいフレーズ"));
@@ -1144,7 +1145,7 @@ $("addform").addEventListener("submit",e=>{
 function addOwn(jp,en){if(!en)return;if(all().some(p=>p.en.toLowerCase()===en.toLowerCase())){toast("もう入っています");return}store.custom.push({id:"c"+Date.now(),jp,en,pat:""});save();renderProgress();toast("フレーズ帳に追加しました")}
 function renderAll(){renderProgress();renderList();if(!$("v-practice").hidden){buildDeck();renderCard()}}
 
-const BUILD="2026-12-17-newtalk";
+const BUILD="2026-12-17-alts";
 fetch("version.txt?t="+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.text():"").then(v=>{v=v.trim();if(v&&v!==BUILD&&!location.search.includes(encodeURIComponent(v)))location.replace(location.pathname+"?v="+encodeURIComponent(v))}).catch(()=>{});
 loadLocal();applySettings();loadVoices();
 if(all().some(p=>store.mastered[p.id]))pmode="pick";syncP();
