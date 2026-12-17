@@ -64,6 +64,8 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .list{display:flex;flex-direction:column;background:var(--surface);border:1px solid var(--line);border-radius:14px;overflow:hidden}
 .row{display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:start;padding:12px 14px;border-top:1px solid var(--line)}
 .row:first-child{border-top:0}
+.row>.wide{grid-column:2/-1;margin-top:-6px}
+.row>.wide:empty{display:none}
 .no{padding-top:22px;font-family:var(--f-mono);font-size:11px;color:var(--muted);width:2.4em;font-variant-numeric:tabular-nums}
 .txt{min-width:0;display:flex;flex-direction:column;gap:2px}
 .jp{font-size:14px;color:var(--muted)}
@@ -592,12 +594,13 @@ function row(p,i){
   const on=!!store.mastered[p.id];
   return h("div",{class:"row"},
     h("div",{class:"no"},String(i+1).padStart(2,"0")),
-    h("div",{class:"txt"},h("div",{class:"ab"},KAE[p.en]?"":h("span",{class:"who"},"A"),h("div",{class:"txt"},h("div",{class:"jp"},p.jp),PARAS[p.en]?paraBlock(p.en):en,p.pat?h("div",{class:"pat",lang:"en"},p.pat):null)),KAE[p.en]?kaeBlock(p,showRe):showRe?reBlock(p):null),
+    h("div",{class:"txt"},h("div",{class:"ab"},KAE[p.en]?"":h("span",{class:"who"},"A"),h("div",{class:"txt"},h("div",{class:"jp"},p.jp),PARAS[p.en]?paraBlock(p.en):en,p.pat?h("div",{class:"pat",lang:"en"},p.pat):null))),
     h("div",{class:"acts"},
       h("button",{class:"ib play","aria-label":"発音を聞く",html:ICON.play,onclick:()=>say(p.en)}),
       h("button",{class:"ib pk"+(store.pick[p.id]?" on":""),"aria-label":store.pick[p.id]?"練習から外す":"練習に入れる","aria-pressed":String(!!store.pick[p.id]),html:ICON.pick,onclick:()=>togglePick(p.id)}),
       h("button",{class:"ib"+(on?" on":""),"aria-label":on?"覚えたを外す":"覚えた","aria-pressed":String(on),html:ICON.check,onclick:()=>{toggleMastered(p.id)}}),
-      p.id[0]==="c"?h("button",{class:"ib del","aria-label":"削除",html:ICON.del,onclick:e=>confirmDelete(e.currentTarget,p)}):null));
+      p.id[0]==="c"?h("button",{class:"ib del","aria-label":"削除",html:ICON.del,onclick:e=>confirmDelete(e.currentTarget,p)}):null),
+    h("div",{class:"wide"},KAE[p.en]?kaeBlock(p,showRe):showRe?reBlock(p):null));
 }
 function renderList(){
   const L=$("list");L.innerHTML="";
@@ -1023,7 +1026,7 @@ $("addform").addEventListener("submit",e=>{
 function addOwn(jp,en){if(!en)return;if(all().some(p=>p.en.toLowerCase()===en.toLowerCase())){toast("もう入っています");return}store.custom.push({id:"c"+Date.now(),jp,en,pat:""});save();renderProgress();toast("フレーズ帳に追加しました")}
 function renderAll(){renderProgress();renderList();if(!$("v-practice").hidden){buildDeck();renderCard()}}
 
-const BUILD="2026-12-17-pick";
+const BUILD="2026-12-17-wide";
 fetch("version.txt?t="+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.text():"").then(v=>{v=v.trim();if(v&&v!==BUILD&&!location.search.includes(encodeURIComponent(v)))location.replace(location.pathname+"?v="+encodeURIComponent(v))}).catch(()=>{});
 loadLocal();applySettings();loadVoices();
 if("speechSynthesis" in window)speechSynthesis.addEventListener?.("voiceschanged",()=>{loadVoices();applySettings()});
