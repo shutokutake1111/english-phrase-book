@@ -30,9 +30,13 @@ lock = threading.Lock()
 ME = ("His name is Shu. He is from Japan and lives in Nagano. He runs a business that sells Japanese trading cards "
       "online, mostly to customers overseas. He talks with customers from all over the world, so he is learning English. "
       "He is still a beginner and just started an English conversation school.")
-SCENE_JA = {"intro": "自己紹介", "greet": "あいさつ", "aizuchi": "相づち", "free": "フリートーク", "trouble": "困ったとき",
+SCENE_JA = {"intro": "自己紹介", "kaeshi": "返しの型", "greet": "あいさつ", "aizuchi": "相づち", "free": "フリートーク", "trouble": "困ったとき",
             "thanks": "お礼・おわび", "bye": "別れ際", "online": "オンラインレッスン", "travel": "旅行・お店"}
 TOPICS = {
+    "kaeshi": "practice of quick natural replies, casual and business: tell him a short piece of news or ask one easy question "
+              "(about work, his business, weekends, opinions), so he can (1) react and add a comment, (2) answer and give a reason, "
+              "(3) ask the question back, (4) use fillers like 'Hmm, good question' or 'Let me see' before answering, "
+              "(5) ask to confirm something unclear. Mix these naturally; sometimes say something a little unclear on purpose",
     "free": "casual free talk about daily life, hobbies, weekends, food and travel",
     "intro": "first meeting in a lesson: ask him to introduce himself, then ask follow-up questions about him",
     "online": "start of an online lesson, with small trouble like sound or internet problems, and him asking the teacher for help",
@@ -49,10 +53,13 @@ def phrases():
     if m != _phr["mtime"]:
         lines = APP.read_text(encoding="utf-8").split("\n")
         rows = [json.loads(l.strip().rstrip(",")) for l in lines if l.startswith(' ["')]
+        reps = json.loads(next(l for l in lines if l.startswith("const REPLIES="))[len("const REPLIES="):].rstrip().rstrip(";"))
         ids = json.loads(next(l for l in lines if l.startswith("const SCENE_IDS="))[len("const SCENE_IDS="):].rstrip().rstrip(";"))
         out = []
         for k, v in ids.items():
-            if k in SCENE_JA:
+            if k == "kaeshi":
+                out.append("[返しの型: his target replies] " + " / ".join(r[0] for n in v for r in reps[n - 1]))
+            elif k in SCENE_JA:
                 out.append("[" + SCENE_JA[k] + "] " + " / ".join(rows[n - 1][1] for n in v if n != 200 and len(rows[n - 1][1]) < 120))
         _phr.update(mtime=m, text="\n".join(out))
     return _phr["text"]
