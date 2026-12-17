@@ -606,7 +606,7 @@ function renderList(){
   }
   if(!any)L.append(h("div",{class:"empty"},scene==="mine"?"まだありません。「追加」タブから自分のフレーズを入れられます。":"該当するフレーズはありません。"));
 }
-function renderPickCount(){const c=$("pickchip");if(c)c.textContent="✓だけ（"+Object.keys(store.mastered).filter(id=>all().some(p=>p.id===id)).length+"）"}
+function renderPickCount(){const c=$("pickchip");if(c)c.textContent="✓だけ（"+all().filter(p=>store.mastered[p.id]&&(pscene==="all"||p.scene===pscene)).length+"）"}
 function toggleMastered(id){if(store.mastered[id])delete store.mastered[id];else store.mastered[id]=Date.now();save();renderProgress();renderList()}
 function confirmDelete(btn,p){
   if(btn.dataset.armed){store.custom=store.custom.filter(c=>c.id!==p.id);delete store.mastered[p.id];save();renderAll();toast("削除しました");return}
@@ -997,7 +997,7 @@ document.querySelectorAll("#pfilters [data-p]").forEach(b=>b.addEventListener("c
 document.querySelectorAll("#pkinds [data-k]").forEach(b=>b.addEventListener("click",()=>{pkind=b.dataset.k;document.querySelectorAll("#pkinds [data-k]").forEach(x=>x.setAttribute("aria-pressed",String(x===b)));buildDeck();renderCard()}));
 function sceneChips(el,get,set){el.innerHTML="";for(const [k,,short] of [["all","","すべて"],...SCENES]){const b=h("button",{class:"chip","aria-pressed":String(get()===k)},short);b.addEventListener("click",()=>{set(k);[...el.children].forEach(x=>x.setAttribute("aria-pressed",String(x===b)))});el.append(b)}}
 sceneChips($("scenes"),()=>scene,k=>{scene=k;renderList()});
-sceneChips($("pscenes"),()=>pscene,k=>{pscene=k;if(k==="kaeshi"&&pkind!=="say")document.querySelector('#pkinds [data-k="say"]').click();else{buildDeck();renderCard()}});
+sceneChips($("pscenes"),()=>pscene,k=>{pscene=k;renderPickCount();if(k==="kaeshi"&&pkind!=="say")document.querySelector('#pkinds [data-k="say"]').click();else{buildDeck();renderCard()}});
 function applySettings(){$("s-rate").value=String(store.settings.rate);if(!$("s-rate").value)$("s-rate").value="0.8";$("s-reps").value=String(store.settings.reps);$("s-gender").value=store.settings.gender==="f"?"f":"m";if(store.settings.voice&&voices.some(v=>v.name===store.settings.voice))$("s-voice").value=store.settings.voice}
 $("s-rate").addEventListener("change",e=>{store.settings.rate=+e.target.value;save()});
 $("s-reps").addEventListener("change",e=>{store.settings.reps=+e.target.value;save();if(revealed)renderCard()});
@@ -1015,7 +1015,7 @@ $("addform").addEventListener("submit",e=>{
 function addOwn(jp,en){if(!en)return;if(all().some(p=>p.en.toLowerCase()===en.toLowerCase())){toast("もう入っています");return}store.custom.push({id:"c"+Date.now(),jp,en,pat:""});save();renderProgress();toast("フレーズ帳に追加しました")}
 function renderAll(){renderProgress();renderList();if(!$("v-practice").hidden){buildDeck();renderCard()}}
 
-const BUILD="2026-12-17-nobtn";
+const BUILD="2026-12-17-cnt";
 fetch("version.txt?t="+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.text():"").then(v=>{v=v.trim();if(v&&v!==BUILD&&!location.search.includes(encodeURIComponent(v)))location.replace(location.pathname+"?v="+encodeURIComponent(v))}).catch(()=>{});
 loadLocal();applySettings();loadVoices();
 if("speechSynthesis" in window)speechSynthesis.addEventListener?.("voiceschanged",()=>{loadVoices();applySettings()});
