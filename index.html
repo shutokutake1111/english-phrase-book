@@ -764,13 +764,23 @@ function whisperMic(onText){
   return mic;
 }
 let pmode="todo",pkind="say",pscene="all",deck=[],pos=0,revealed=false,repDone=0,judged=null;
-function buildDeck(){
+function deckSrc(){
   let src=all();
   if(pscene!=="all")src=src.filter(p=>p.scene===pscene);
   if(pmode==="todo")src=src.filter(p=>!store.mastered[p.id]);
   if(pmode==="pick")src=src.filter(p=>store.mastered[p.id]);
   if(pkind==="reply")src=src.filter(p=>p.re&&p.re.length);
-  deck=src.slice().sort(()=>Math.random()-.5);pos=0;revealed=false;judged=null;pSummary();
+  return src;
+}
+let deckKey="";
+function buildDeck(){deck=deckSrc().sort(()=>Math.random()-.5);deckKey=pmode+"|"+pscene+"|"+pkind;pos=0;revealed=false;judged=null;pSummary()}
+/* ほかのタブから戻ったとき：順番と今のカードを残し、✓の付け外しだけ反映する */
+function refreshDeck(){
+  if(!deck.length||deckKey!==pmode+"|"+pscene+"|"+pkind)return buildDeck();
+  const src=deckSrc(),ids=new Set(src.map(p=>p.id)),cur=deck[pos];
+  const keep=deck.filter(p=>ids.has(p.id)),add=src.filter(p=>!keep.includes(p)).sort(()=>Math.random()-.5);
+  const np=cur&&ids.has(cur.id)?keep.indexOf(cur):deck.slice(0,pos).filter(p=>ids.has(p.id)).length;
+  deck=keep.concat(add);if(deck[np]!==cur){revealed=false;judged=null}pos=np;pSummary();
 }
 const cands=p=>pkind==="reply"?p.re.map(r=>[r[0],r[0]]):[[p.en,p.en],...(ALTS[p.en]||[]).map(a=>[a,p.en])];
 function judgeBest(alts,p){let best=null;for(const t of alts)for(const [c,base] of cands(p)){const j=judge(t,c);j.ans=base;if(c!==base){if(j.mark==="x")continue;j.alt=true;j.disp=base.split(/\s+/);j.ok=j.disp.map(()=>true);if(j.mark==="tri")j.near=c}if(!best||RANK[j.mark]>RANK[best.mark]||(j.mark===best.mark&&j.score>best.score))best=j}return best}
@@ -1064,7 +1074,7 @@ function show(tab){
   for(const t of ["home","list","practice","talk","add"])$("v-"+t).hidden=t!==tab;
   for(const t of ["home","list","practice","talk"])$("t-"+t).setAttribute("aria-selected",String(t===tab||(tab==="add"&&t==="list")));
   window.scrollTo(0,0);if(tab==="home")renderHome();
-  if(tab==="practice"){buildDeck();renderCard();if(USE_WHISPER)loadASR().catch(()=>{});loadSim().catch(()=>{})}else{stopAll()}
+  if(tab==="practice"){refreshDeck();renderCard();if(USE_WHISPER)loadASR().catch(()=>{});loadSim().catch(()=>{})}else{stopAll()}
   if(tab==="list")renderList();
   if(tab==="talk"){renderTalk();loadASR().catch(()=>{})}else if(call){tend(false)}
 }
@@ -1099,7 +1109,7 @@ $("addform").addEventListener("submit",e=>{
 function addOwn(jp,en){if(!en)return;if(all().some(p=>p.en.toLowerCase()===en.toLowerCase())){toast("もう入っています");return}store.custom.push({id:"c"+Date.now(),jp,en,pat:""});save();renderProgress();toast("フレーズ帳に追加しました")}
 function renderAll(){renderProgress();renderList();if(!$("v-practice").hidden){buildDeck();renderCard()}}
 
-const BUILD="2026-12-17-autostop";
+const BUILD="2026-12-17-keepdeck";
 fetch("version.txt?t="+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.text():"").then(v=>{v=v.trim();if(v&&v!==BUILD&&!location.search.includes(encodeURIComponent(v)))location.replace(location.pathname+"?v="+encodeURIComponent(v))}).catch(()=>{});
 loadLocal();applySettings();loadVoices();
 if(all().some(p=>store.mastered[p.id]))pmode="pick";syncP();
