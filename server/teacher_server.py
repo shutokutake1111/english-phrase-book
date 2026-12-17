@@ -58,8 +58,11 @@ def phrases():
     return _phr["text"]
 
 
-def system_prompt():
-    return f"""You are a kind, patient English conversation teacher in a one-to-one lesson with a Japanese adult beginner.
+TEACHERS = {"emma": ("Emma", "Ava (Premium)"), "jack": ("Jack", "Evan (Enhanced)")}
+
+
+def system_prompt(name="Emma"):
+    return f"""Your name is {name}. You are a kind, patient English conversation teacher in a one-to-one lesson with a Japanese adult beginner.
 About the learner: {ME}
 How to talk:
 - Speak like a real teacher in a live lesson: warm, natural, easy English (A2 level, common words, short sentences).
@@ -87,7 +90,7 @@ TASKS = {
 }
 
 
-def ask_claude(topic, msgs, mode):
+def ask_claude(topic, msgs, mode, name="Emma"):
     talk = "\n".join(("Teacher: " if m.get("r") == "t" else "Learner: ") + str(m.get("en", ""))[:400] for m in msgs[-30:])
     user = f"Lesson theme: {TOPICS.get(topic, TOPICS['free'])}\n\nConversation so far:\n{talk or '(nothing yet)'}\n\n{TASKS[mode]}"
     tok = subprocess.run(["/usr/bin/security", "find-generic-password", "-s", "wavos-claude-oauth-token", "-w"],
@@ -97,7 +100,7 @@ def ask_claude(topic, msgs, mode):
     if tok:
         env["CLAUDE_CODE_OAUTH_TOKEN"] = tok
     cmd = [CLAUDE, "-p", "--model", MODEL, "--output-format", "json", "--tools", "", "--strict-mcp-config",
-           "--setting-sources", "", "--no-session-persistence", "--system-prompt", system_prompt()]
+           "--setting-sources", "", "--no-session-persistence", "--system-prompt", system_prompt(name)]
     t0 = time.time()
     r = subprocess.run(cmd, input=user, capture_output=True, text=True, cwd=SANDBOX, env=env, timeout=90)
     out = json.loads(r.stdout or "{}")
@@ -114,11 +117,11 @@ def ask_claude(topic, msgs, mode):
     return json.loads(m.group(0))
 
 
-def voice(text):
+def voice(text, who="Ava (Premium)"):
     """フレーズ帳のお手本と同じ Ava の声で読み上げた音声（m4a）を data URI で返す。"""
     with tempfile.TemporaryDirectory() as d:
         a, m = os.path.join(d, "a.aiff"), os.path.join(d, "a.m4a")
-        subprocess.run(["/usr/bin/say", "-v", "Ava (Premium)", "-r", "170", "-o", a, text], check=True, timeout=30)
+        subprocess.run(["/usr/bin/say", "-v", who, "-r", "170", "-o", a, text], check=True, timeout=30)
         subprocess.run(["/usr/bin/afconvert", "-f", "m4af", "-d", "aac", "-c", "1", "-b", "48000", a, m], check=True, timeout=30, capture_output=True)
         return "data:audio/mp4;base64," + base64.b64encode(open(m, "rb").read()).decode()
 
@@ -181,10 +184,11 @@ class H(BaseHTTPRequestHandler):
         if not count_today():
             return self.reply(429, {"error": "daily_limit"})
         try:
-            res = ask_claude(str(body.get("topic", "free")), msgs, mode)
+            name, who = TEACHERS.get(str(body.get("teacher", "emma")), TEACHERS["emma"])
+            res = ask_claude(str(body.get("topic", "free")), msgs, mode, name)
             if body.get("voice") and mode in ("start", "turn") and res.get("teacher"):
                 try:
-                    res["audio"] = voice(str(res["teacher"])[:600])
+                    res["audio"] = voice(str(res["teacher"])[:600], who)
                 except Exception:
                     pass
             return self.reply(200, res)
