@@ -732,10 +732,11 @@ function whisperMic(onText){
   mic.addEventListener("click",async()=>{
     if(mic.dataset.busy)return;
     if(recState){const r=recState;recState=null;mic.classList.remove("on");mic.dataset.busy="1";label("文字にしています…");
-      r.mr.onstop=async()=>{r.stream.getTracks().forEach(t=>t.stop());clearTimeout(r.timer);
+      r.mr.onstop=async()=>{r.stream.getTracks().forEach(t=>t.stop());clearTimeout(r.timer);clearInterval(r.vad);try{r.src&&r.src.disconnect()}catch(e){}const t1=Date.now();
         try{
           if(!asrP||asrPct<100){const f=p=>label("準備中… "+p+"%（初回のみ）");asrListeners.add(f);await loadASR();asrListeners.delete(f);label("文字にしています…")}
           const text=await transcribe(new Blob(r.chunks,{type:r.mr.mimeType||"audio/mp4"}));
+          tlogEv("p_asr",{ms:Date.now()-t1,len:text.length});
           delete mic.dataset.busy;
           if(!text){label("🎤 話す");toast("声が聞き取れませんでした");return}
           label("判定しています…");onText(text);
@@ -743,11 +744,19 @@ function whisperMic(onText){
       };
       r.mr.stop();return}
     stopAll();
+    /* 話し終わったら自動で止めるための音量の見張り（会話タブと同じやり方）。タップでも止められる */
+    try{if(!actx){const AC=window.AudioContext||window.webkitAudioContext;actx=new AC()}actx.resume().catch(()=>{})}catch(e){}
     try{
       const stream=await navigator.mediaDevices.getUserMedia({audio:true});
       const mr=new MediaRecorder(stream);const r={mr,stream,chunks:[]};
       mr.ondataavailable=e=>{if(e.data&&e.data.size)r.chunks.push(e.data)};
-      mr.start();recState=r;mic.classList.add("on");label("話してください（終わったらタップ）");
+      mr.start();recState=r;mic.classList.add("on");label("話してください（話し終わると自動で判定）");
+      try{const an=actx.createAnalyser();an.fftSize=1024;const buf=new Float32Array(an.fftSize);r.src=actx.createMediaStreamSource(stream);r.src.connect(an);
+        const t0=Date.now();let floor=0,nf=0,talking=false,spoke=0,quiet=0,last=t0;
+        r.vad=setInterval(()=>{if(recState!==r){clearInterval(r.vad);return}an.getFloatTimeDomainData(buf);let q=0;for(const x of buf)q+=x*x;const rms=Math.sqrt(q/buf.length);const now=Date.now(),dt=now-last;last=now;
+          if(now-t0<300){floor+=rms;nf++;return}const thr=Math.min(0.03,Math.max(0.008,(nf?floor/nf:0)*2.5));
+          if(rms>thr){if(!talking){talking=true;label("聞いています…（話し終わると自動で判定）")}spoke+=dt;quiet=0}else if(talking)quiet+=dt;
+          if(talking&&spoke>300&&quiet>1000){clearInterval(r.vad);if(recState===r)mic.click()}},60)}catch(e){}
       r.timer=setTimeout(()=>{if(recState===r)mic.click()},20000);
       loadASR().catch(()=>{});
     }catch(e){toast("マイクの使用を許可してください")}
@@ -783,7 +792,7 @@ async function judgeSmart(alts,p){
   }catch(e){}
   return best;
 }
-async function finishJudge(alts,p){toast("判定しています…");const j=await judgeSmart(alts,p);if(deck[pos]!==p||revealed)return;judged=j;revealed=true;renderCard();playReps(judged.ans)}
+async function finishJudge(alts,p){toast("判定しています…");const t2=Date.now();const j=await judgeSmart(alts,p);tlogEv("p_judge",{ms:Date.now()-t2});if(deck[pos]!==p||revealed)return;judged=j;revealed=true;renderCard();playReps(judged.ans)}
 async function playReps(text){
   stopAll();const t=playToken;repDone=0;drawReps();
   const n=+store.settings.reps;
@@ -1090,7 +1099,7 @@ $("addform").addEventListener("submit",e=>{
 function addOwn(jp,en){if(!en)return;if(all().some(p=>p.en.toLowerCase()===en.toLowerCase())){toast("もう入っています");return}store.custom.push({id:"c"+Date.now(),jp,en,pat:""});save();renderProgress();toast("フレーズ帳に追加しました")}
 function renderAll(){renderProgress();renderList();if(!$("v-practice").hidden){buildDeck();renderCard()}}
 
-const BUILD="2026-12-17-judgefast";
+const BUILD="2026-12-17-autostop";
 fetch("version.txt?t="+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.text():"").then(v=>{v=v.trim();if(v&&v!==BUILD&&!location.search.includes(encodeURIComponent(v)))location.replace(location.pathname+"?v="+encodeURIComponent(v))}).catch(()=>{});
 loadLocal();applySettings();loadVoices();
 if(all().some(p=>store.mastered[p.id]))pmode="pick";syncP();
