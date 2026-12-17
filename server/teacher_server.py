@@ -1,7 +1,7 @@
 #!/usr/bin/python3
 """英会話の先生（フレーズ帳の「会話」タブ用）。
 
-WAVOS とは別に動く小さな窓口。127.0.0.1:8810 で待ち、Cloudflare の eigo.wavo.jp から届く。
+WAVOS とは別に動く小さな窓口。127.0.0.1:8810 で待ち、Cloudflare の english.wavo.jp から届く。
 - 先生の返事は claude -p で作る。メモ・CLAUDE.md・道具・MCP は一切読ませない（空の設定フォルダ・--tools ""）
 - 合言葉は pass.sha256（ハッシュだけ・git に入れない）。1日の回数に上限
 - 会話の中身は残さない。logs/usage.jsonl に使った量（トークン数）だけ残す

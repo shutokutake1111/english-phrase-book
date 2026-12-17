@@ -734,7 +734,7 @@ function renderCard(){
 function next(){stopAll();if(recState){try{recState.mr.onstop=()=>recState&&0;recState.mr.stop();recState.stream.getTracks().forEach(t=>t.stop())}catch(e){}recState=null}if(rec){rec.onend=null;rec.abort();rec=null}pos++;revealed=false;judged=null;renderCard()}
 
 /* talk: free talk with the teacher on the Mac mini */
-const TALK_API=(new URLSearchParams(location.search).get("api"))||"https://eigo.wavo.jp";
+const TALK_API=(new URLSearchParams(location.search).get("api"))||"https://english.wavo.jp";
 const TTOPICS=[["free","フリートーク"],["intro","自己紹介"],["online","オンラインレッスン"],["travel","旅行・お店"],["trouble","聞き返し練習"]];
 let talk={topic:"free",msgs:[],slow:false},tbusy=false,trec=null;
 try{const s=JSON.parse(localStorage.getItem("talk-v1")||"null");if(s&&Array.isArray(s.msgs))talk=Object.assign(talk,s)}catch(e){}
@@ -852,7 +852,7 @@ $("addform").addEventListener("submit",e=>{
 function addOwn(jp,en){if(!en)return;if(all().some(p=>p.en.toLowerCase()===en.toLowerCase())){toast("もう入っています");return}store.custom.push({id:"c"+Date.now(),jp,en,pat:""});save();renderProgress();toast("フレーズ帳に追加しました")}
 function renderAll(){renderProgress();renderList();if(!$("v-practice").hidden){buildDeck();renderCard()}}
 
-const BUILD="2026-12-17-talk";
+const BUILD="2026-12-17-english";
 fetch("version.txt?t="+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.text():"").then(v=>{v=v.trim();if(v&&v!==BUILD&&!location.search.includes(encodeURIComponent(v)))location.replace(location.pathname+"?v="+encodeURIComponent(v))}).catch(()=>{});
 loadLocal();applySettings();loadVoices();
 if("speechSynthesis" in window)speechSynthesis.addEventListener?.("voiceschanged",()=>{loadVoices();applySettings()});
