@@ -738,7 +738,7 @@ function whisperMic(onText){
           const text=await transcribe(new Blob(r.chunks,{type:r.mr.mimeType||"audio/mp4"}));
           delete mic.dataset.busy;
           if(!text){label("🎤 話す");toast("声が聞き取れませんでした");return}
-          onText(text);
+          label("判定しています…");onText(text);
         }catch(e){delete mic.dataset.busy;label("🎤 話す");toast("文字にできませんでした。通信を確認してください")}
       };
       r.mr.stop();return}
@@ -773,6 +773,8 @@ async function judgeSmart(alts,p){
   const best=judgeBest(alts,p);if(best.mark==="o")return best;
   if(KAE[p.en]&&/\.\.\.\??$/.test(p.en)&&pkind==="say"){const n=t=>t.toLowerCase().replace(/’/g,"'").replace(/[^a-z' ]/g," ").replace(/\s+/g," ").trim();const hd=n(p.en);if(alts.some(t=>(" "+n(t)+" ").includes(" "+hd+" "))){best.mark="o";best.ans=p.en;best.disp=p.en.split(/\s+/);best.ok=best.disp.map(()=>true);return best}}
   try{
+    /* 意味の判定の部品が4秒で用意できなければ、言葉の一致だけで判定する（初回の読み込みで待たせない） */
+    let ready=false;await Promise.race([loadSim().then(()=>{ready=true}),wait(4000)]);if(!ready)throw 0;
     let top=0,base=best.ans;
     for(const t of alts)for(const b of [...new Set(cands(p).map(c=>c[1]))]){const v=await meaningSim(t,b);if(v>top){top=v;base=b}}
     best.sim=top;
@@ -1088,7 +1090,7 @@ $("addform").addEventListener("submit",e=>{
 function addOwn(jp,en){if(!en)return;if(all().some(p=>p.en.toLowerCase()===en.toLowerCase())){toast("もう入っています");return}store.custom.push({id:"c"+Date.now(),jp,en,pat:""});save();renderProgress();toast("フレーズ帳に追加しました")}
 function renderAll(){renderProgress();renderList();if(!$("v-practice").hidden){buildDeck();renderCard()}}
 
-const BUILD="2026-12-17-review";
+const BUILD="2026-12-17-judgefast";
 fetch("version.txt?t="+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.text():"").then(v=>{v=v.trim();if(v&&v!==BUILD&&!location.search.includes(encodeURIComponent(v)))location.replace(location.pathname+"?v="+encodeURIComponent(v))}).catch(()=>{});
 loadLocal();applySettings();loadVoices();
 if(all().some(p=>store.mastered[p.id]))pmode="pick";syncP();
