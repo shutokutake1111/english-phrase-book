@@ -36,8 +36,7 @@ ME = ("His name is Shu. He is from Japan and lives in Nagano. He runs a business
 # アプリの上で切り替える2人（2026-12-17 本人「徳武、白倉で切り替えて使いたい」）
 LEARNERS = {
     "tokutake": (ME, False),
-    "shirokura": ("Her name is Reina. She is from Japan. She works with Shu in a small business that sells Japanese trading "
-                  "cards online, mostly to customers overseas, so she is learning English. She is still a beginner.", True),
+    "shirokura": (ME.replace("His name is Shu", "Her name is Reina"), True),  # 情報は徳武さんと同じ（12/17 本人）
 }
 
 
