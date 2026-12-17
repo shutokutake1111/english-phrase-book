@@ -863,7 +863,6 @@ const TTOPICS=[["kaeshi","返しの型"],["free","フリートーク"],["intro",
 let talk={topic:"free",msgs:[],sub:false,teacher:"emma",cam:true};
 try{const s=JSON.parse(localStorage.getItem("talk-v1")||"null");if(s&&Array.isArray(s.msgs))talk=Object.assign(talk,s)}catch(e){}
 const tsave=()=>{try{localStorage.setItem("talk-v1",JSON.stringify({topic:talk.topic,msgs:talk.msgs.slice(-60),sub:talk.sub,teacher:talk.teacher,cam:talk.cam}))}catch(e){}};
-const tpass=()=>{try{return localStorage.getItem("talk-pass")||""}catch(e){return ""}};
 const tAudio=new Audio();tAudio.playsInline=true;
 const TEACH={
   emma:{name:"Emma",skin:"#F4D5BC",hair:"#5A3A2A",shirt:"#2E7D8C",long:true},
@@ -923,14 +922,9 @@ function renderTalk(){
   drawTeacher();[...$("tteach").children].forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.k===talk.teacher)));$("t-cam").setAttribute("aria-pressed",String(!!talk.cam));
   [...$("ttopics").children].forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.k===talk.topic)));
   renderSub();
-  if(!tpass()){
-    const inp=h("input",{type:"password",placeholder:"合言葉",autocomplete:"off",style:"font-size:16px;border:1px solid var(--line);border-radius:12px;padding:12px"});
-    $("thelp").replaceChildren(h("div",{class:"tbox"},h("b",{},"最初に合言葉を入れてください（1回だけ）"),inp,h("button",{class:"btn pri",type:"button",onclick:()=>{const v=inp.value.trim().toLowerCase();if(!v)return;try{localStorage.setItem("talk-pass",v)}catch(e){}$("thelp").textContent="";tstart()}},"OK")));
-  }
 }
 async function tcall(mode){
-  const r=await fetch(TALK_API+"/api/turn",{method:"POST",headers:{"Content-Type":"application/json","X-Pass":tpass()},body:JSON.stringify({topic:talk.topic,mode,voice:true,teacher:talk.teacher,msgs:talk.msgs})});
-  if(r.status===401){try{localStorage.removeItem("talk-pass")}catch(e){}renderTalk();throw {msg:"合言葉が違います。入れ直してください"}}
+  const r=await fetch(TALK_API+"/api/turn",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({topic:talk.topic,mode,voice:true,teacher:talk.teacher,msgs:talk.msgs})});
   if(r.status===429)throw {msg:"きょう話せる回数の上限です。また明日"};
   if(!r.ok)throw {msg:"先生から返事が来ませんでした"};
   return await r.json();
@@ -956,7 +950,7 @@ async function teacher(mode){
     tbusy=false;if(call)listen();
   }catch(e){tbusy=false;if(!call)return;tend(false);tstate("idle",(e&&e.msg||"つながりませんでした")+"。「話しはじめる」でもう一度")}
 }
-function tlogEv(ev,extra){try{fetch(TALK_API+"/api/log",{method:"POST",headers:{"Content-Type":"application/json","X-Pass":tpass()},body:JSON.stringify(Object.assign({ev},extra||{}))}).catch(()=>{})}catch(e){}}
+function tlogEv(ev,extra){try{fetch(TALK_API+"/api/log",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(Object.assign({ev},extra||{}))}).catch(()=>{})}catch(e){}}
 /* the mic stays open for the whole call: iOS may refuse a new mic outside a tap */
 async function openMic(){
   if(mic&&mic.stream.getAudioTracks().some(t=>t.readyState==="live"))return mic;
@@ -1010,7 +1004,6 @@ function tend(review){
   if(review)treview();
 }
 async function tstart(){
-  if(!tpass()){renderTalk();tstate("idle","下に合言葉を入れてください");setTimeout(()=>{const b=$("thelp");b.scrollIntoView({behavior:"smooth",block:"center"});b.querySelector("input")?.focus()},60);return}
   if(!actx){const AC=window.AudioContext||window.webkitAudioContext;actx=new AC()}
   actx.resume().catch(()=>{});
   try{tAudio.src=silentWav();tAudio.play().catch(()=>{})}catch(e){}
@@ -1022,9 +1015,9 @@ async function tstart(){
   teacher(!talk.msgs.length?"start":(last.r==="u"?"turn":"start"));
 }
 async function thint(){
-  if(!talk.msgs.length||!tpass())return;
+  if(!talk.msgs.length)return;
   const box=h("div",{class:"tbox"},h("b",{},"返し方を考えています…"));$("thelp").replaceChildren(box);
-  try{const r=await fetch(TALK_API+"/api/turn",{method:"POST",headers:{"Content-Type":"application/json","X-Pass":tpass()},body:JSON.stringify({topic:talk.topic,mode:"hint",teacher:talk.teacher,msgs:talk.msgs})});const v=await r.json();
+  try{const r=await fetch(TALK_API+"/api/turn",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({topic:talk.topic,mode:"hint",teacher:talk.teacher,msgs:talk.msgs})});const v=await r.json();
     box.replaceChildren(h("b",{},"こう返せます"));
     for(const o of (v.options||[]).slice(0,3))box.append(h("div",{class:"opt"},h("div",{class:"en",lang:"en"},String(o.en||"")),h("div",{class:"tja"},String(o.ja||""))));
   }catch(e){box.replaceChildren(h("b",{},"返し方を出せませんでした"))}
@@ -1032,7 +1025,7 @@ async function thint(){
 async function treview(){
   if(!talk.msgs.some(m=>m.r==="u"))return;
   const box=h("div",{class:"tbox"},h("b",{},"ふりかえりを作っています…"));$("trev").replaceChildren(box);
-  try{const r=await fetch(TALK_API+"/api/turn",{method:"POST",headers:{"Content-Type":"application/json","X-Pass":tpass()},body:JSON.stringify({topic:talk.topic,mode:"review",teacher:talk.teacher,msgs:talk.msgs})});const v=await r.json();
+  try{const r=await fetch(TALK_API+"/api/turn",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({topic:talk.topic,mode:"review",teacher:talk.teacher,msgs:talk.msgs})});const v=await r.json();
     box.replaceChildren(h("b",{},"きょうのふりかえり"),h("div",{},String(v.good||"")));
     const fixes=talk.msgs.filter(m=>m.r==="u"&&m.fix&&m.fix.better).slice(-5);
     if(fixes.length){box.append(h("b",{},"言い直してもらったところ"));for(const m of fixes)box.append(h("div",{class:"opt"},h("div",{class:"tja",lang:"en"},"あなた："+m.en),h("div",{class:"en",lang:"en"},m.fix.better),m.fix.ja?h("div",{class:"tja"},m.fix.ja):""))}
@@ -1090,7 +1083,7 @@ $("addform").addEventListener("submit",e=>{
 function addOwn(jp,en){if(!en)return;if(all().some(p=>p.en.toLowerCase()===en.toLowerCase())){toast("もう入っています");return}store.custom.push({id:"c"+Date.now(),jp,en,pat:""});save();renderProgress();toast("フレーズ帳に追加しました")}
 function renderAll(){renderProgress();renderList();if(!$("v-practice").hidden){buildDeck();renderCard()}}
 
-const BUILD="2026-12-17-pass";
+const BUILD="2026-12-17-nopass";
 fetch("version.txt?t="+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.text():"").then(v=>{v=v.trim();if(v&&v!==BUILD&&!location.search.includes(encodeURIComponent(v)))location.replace(location.pathname+"?v="+encodeURIComponent(v))}).catch(()=>{});
 loadLocal();applySettings();loadVoices();
 if(all().some(p=>store.mastered[p.id]))pmode="pick";syncP();

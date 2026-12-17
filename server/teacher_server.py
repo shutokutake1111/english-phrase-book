@@ -15,7 +15,6 @@ APP = HERE.parent / "index.html"
 SANDBOX = HERE / "sandbox"            # claude を動かす空のフォルダ
 CLAUDE_HOME = HERE / ".claude-home"   # 空の設定フォルダ（本人のメモや設定を読ませない）
 LOGS = HERE / "logs"
-PASS_FILE = HERE / "pass.sha256"
 STATE = HERE / "state.json"
 PORT = 8810
 DAILY_LIMIT = 200
@@ -156,7 +155,7 @@ class H(BaseHTTPRequestHandler):
         if o in ORIGINS:
             self.send_header("Access-Control-Allow-Origin", o)
             self.send_header("Vary", "Origin")
-            self.send_header("Access-Control-Allow-Headers", "Content-Type, X-Pass")
+            self.send_header("Access-Control-Allow-Headers", "Content-Type")
             self.send_header("Access-Control-Allow-Methods", "POST, OPTIONS")
 
     def reply(self, code, obj):
@@ -205,13 +204,9 @@ class H(BaseHTTPRequestHandler):
     def do_POST(self):
         if self.path not in ("/api/turn", "/api/log"):
             return self.reply(404, {"error": "not_found"})
-        try:
-            want = PASS_FILE.read_text().strip()
-        except Exception:
-            return self.reply(503, {"error": "no_pass"})
-        got = hashlib.sha256(self.headers.get("X-Pass", "").strip().lower().encode()).hexdigest()
-        if got != want:
-            return self.reply(401, {"error": "bad_pass"})
+        # 合言葉はやめた（2026-12-17 本人「アプリ内なんだからいらない」）。アプリからの呼び出しだけ受け、1日の上限で守る
+        if self.headers.get("Origin", "") not in ORIGINS:
+            return self.reply(403, {"error": "forbidden"})
         if self.path == "/api/log":
             # 会話タブがどこで止まるかを見るための記録（話した中身は受け取らない）
             try:
