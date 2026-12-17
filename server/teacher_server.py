@@ -53,13 +53,10 @@ def phrases():
     if m != _phr["mtime"]:
         lines = APP.read_text(encoding="utf-8").split("\n")
         rows = [json.loads(l.strip().rstrip(",")) for l in lines if l.startswith(' ["')]
-        reps = json.loads(next(l for l in lines if l.startswith("const REPLIES="))[len("const REPLIES="):].rstrip().rstrip(";"))
         ids = json.loads(next(l for l in lines if l.startswith("const SCENE_IDS="))[len("const SCENE_IDS="):].rstrip().rstrip(";"))
         out = []
         for k, v in ids.items():
-            if k == "kaeshi":
-                out.append("[返しの型: his target replies] " + " / ".join(r[0] for n in v for r in reps[n - 1]))
-            elif k in SCENE_JA:
+            if k in SCENE_JA:
                 out.append("[" + SCENE_JA[k] + "] " + " / ".join(rows[n - 1][1] for n in v if n != 200 and len(rows[n - 1][1]) < 120))
         _phr.update(mtime=m, text="\n".join(out))
     return _phr["text"]
