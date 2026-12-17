@@ -597,6 +597,9 @@ function loadVoices(){
   if(store.settings.voice&&voices.some(v=>v.name===store.settings.voice))sel.value=store.settings.voice;
 }
 const player=new Audio();player.preload="auto";
+/* iPhone は、タップの中で一度鳴らした再生部品でないと、あとから自動で鳴らせない。タップのたびに無音を鳴らして許可を取っておく */
+function unlockPlayer(){try{if(!player.paused)return;player.src=silentWav();player.playbackRate=1;const pr=player.play();if(pr)pr.catch(()=>{})}catch(e){}}
+document.addEventListener("touchend",unlockPlayer,{capture:true,passive:true});
 function stopAll(){playToken++;try{player.pause()}catch(e){}try{speechSynthesis.cancel()}catch(e){}}
 function speak(text,rate){
   rate=rate||store.settings.rate;
@@ -605,7 +608,7 @@ function speak(text,rate){
     return new Promise(res=>{
       player.onended=res;player.onerror=()=>{toast("音声を再生できませんでした");res()};
       player.src=src;player.preservesPitch=true;player.playbackRate=Math.min(1.3,rate/0.95);
-      const pr=player.play();if(pr)pr.catch(()=>{toast("音が出ません。消音モードや音量を確認してください");res()});
+      const pr=player.play();if(pr)pr.catch(e=>{tlogEv("play_fail",{err:String(e&&e.name)});toast("音が出ませんでした。「もう一回聞く」を押してください");res()});
     });
   }
   return new Promise(res=>{
@@ -726,6 +729,8 @@ async function toPCM(blob){
 }
 async function transcribe(blob){const asr=await loadASR();const out=await asr(await toPCM(blob));return (out&&out.text||"").replace(/\[[^\]]*\]|\([^)]*\)/g,"").trim()}
 let recState=null;
+/* カードを替えたり別のタブへ行ったら、途中の録音は捨てる（次のカードで前の録音を判定しないように） */
+function cancelRec(){const r=recState;if(!r)return;recState=null;clearInterval(r.vad);clearTimeout(r.timer);try{r.src&&r.src.disconnect()}catch(e){}try{r.mr.onstop=null;r.mr.stop()}catch(e){}r.stream.getTracks().forEach(t=>t.stop())}
 function whisperMic(onText){
   const mic=h("button",{class:"btn mic",type:"button"},"🎤 話す");
   const label=t=>{if(mic.isConnected)mic.textContent=t};
@@ -743,7 +748,7 @@ function whisperMic(onText){
         }catch(e){delete mic.dataset.busy;label("🎤 話す");toast("文字にできませんでした。通信を確認してください")}
       };
       r.mr.stop();return}
-    stopAll();
+    stopAll();unlockPlayer();
     /* 話し終わったら自動で止めるための音量の見張り（会話タブと同じやり方）。タップでも止められる */
     try{if(!actx){const AC=window.AudioContext||window.webkitAudioContext;actx=new AC()}actx.resume().catch(()=>{})}catch(e){}
     try{
@@ -816,6 +821,7 @@ async function playReps(text){
 function drawReps(){const r=$("reps");if(!r)return;[...r.children].forEach((d,i)=>d.classList.toggle("done",i<repDone))}
 function aLine(p){return h("div",{class:"ab"},h("span",{class:"who"},"A"),h("div",{class:"txt"},h("div",{class:"en",lang:"en"},p.en),h("div",{class:"jp"},p.jp)),h("button",{class:"ib play sm","aria-label":"Aを聞く",html:ICON.play,onclick:()=>say(p.en)}))}
 function renderCard(){
+  cancelRec();
   const C=$("card");C.innerHTML="";
   const isR=pkind==="reply";
   if(!deck.length){
@@ -1071,6 +1077,7 @@ $("t-restart").addEventListener("click",()=>{if(call)tend(false);talk.msgs=[];ts
 
 /* tabs & controls */
 function show(tab){
+  cancelRec();
   for(const t of ["home","list","practice","talk","add"])$("v-"+t).hidden=t!==tab;
   for(const t of ["home","list","practice","talk"])$("t-"+t).setAttribute("aria-selected",String(t===tab||(tab==="add"&&t==="list")));
   window.scrollTo(0,0);if(tab==="home")renderHome();
@@ -1109,7 +1116,7 @@ $("addform").addEventListener("submit",e=>{
 function addOwn(jp,en){if(!en)return;if(all().some(p=>p.en.toLowerCase()===en.toLowerCase())){toast("もう入っています");return}store.custom.push({id:"c"+Date.now(),jp,en,pat:""});save();renderProgress();toast("フレーズ帳に追加しました")}
 function renderAll(){renderProgress();renderList();if(!$("v-practice").hidden){buildDeck();renderCard()}}
 
-const BUILD="2026-12-17-keepdeck";
+const BUILD="2026-12-17-maint";
 fetch("version.txt?t="+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.text():"").then(v=>{v=v.trim();if(v&&v!==BUILD&&!location.search.includes(encodeURIComponent(v)))location.replace(location.pathname+"?v="+encodeURIComponent(v))}).catch(()=>{});
 loadLocal();applySettings();loadVoices();
 if(all().some(p=>store.mastered[p.id]))pmode="pick";syncP();

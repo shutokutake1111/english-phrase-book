@@ -191,7 +191,10 @@ class H(BaseHTTPRequestHandler):
             self.send_header("Cache-Control", "public, max-age=86400")
         self.end_headers()
         if not head:
-            self.wfile.write(b)
+            try:
+                self.wfile.write(b)
+            except (BrokenPipeError, ConnectionResetError):
+                pass  # 読み込み中にアプリが閉じられただけ
 
     def do_HEAD(self):
         self.do_GET(head=True)
