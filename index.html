@@ -783,8 +783,7 @@ function renderCard(){
         h("button",{class:"btn",onclick:()=>playReps(ans)},"もう一回聞く"),
         h("button",{class:"btn",onclick:()=>{stopAll();judged=null;revealed=false;renderCard();setTimeout(()=>$("p-say")?.focus(),50)}},"もう一度言う")),
       h("div",{class:"btns"},
-        h("button",{class:"btn",onclick:()=>next()},"まだ（次へ）"),
-        h("button",{class:"btn okb",onclick:()=>{store.mastered[p.id]=Date.now();save();renderProgress();next()}},"覚えた")));
+        h("button",{class:"btn pri",onclick:()=>next()},"次へ")));
     drawReps();
   }
 }
@@ -1016,7 +1015,7 @@ $("addform").addEventListener("submit",e=>{
 function addOwn(jp,en){if(!en)return;if(all().some(p=>p.en.toLowerCase()===en.toLowerCase())){toast("もう入っています");return}store.custom.push({id:"c"+Date.now(),jp,en,pat:""});save();renderProgress();toast("フレーズ帳に追加しました")}
 function renderAll(){renderProgress();renderList();if(!$("v-practice").hidden){buildDeck();renderCard()}}
 
-const BUILD="2026-12-17-check";
+const BUILD="2026-12-17-nobtn";
 fetch("version.txt?t="+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.text():"").then(v=>{v=v.trim();if(v&&v!==BUILD&&!location.search.includes(encodeURIComponent(v)))location.replace(location.pathname+"?v="+encodeURIComponent(v))}).catch(()=>{});
 loadLocal();applySettings();loadVoices();
 if("speechSynthesis" in window)speechSynthesis.addEventListener?.("voiceschanged",()=>{loadVoices();applySettings()});
