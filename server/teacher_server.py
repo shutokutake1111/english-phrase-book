@@ -166,7 +166,7 @@ class H(BaseHTTPRequestHandler):
         self.end_headers()
 
     def do_POST(self):
-        if self.path != "/api/turn":
+        if self.path not in ("/api/turn", "/api/log"):
             return self.reply(404, {"error": "not_found"})
         try:
             want = PASS_FILE.read_text().strip()
@@ -175,6 +175,16 @@ class H(BaseHTTPRequestHandler):
         got = hashlib.sha256(self.headers.get("X-Pass", "").strip().lower().encode()).hexdigest()
         if got != want:
             return self.reply(401, {"error": "bad_pass"})
+        if self.path == "/api/log":
+            # 会話タブがどこで止まるかを見るための記録（話した中身は受け取らない）
+            try:
+                ev = json.loads(self.rfile.read(min(int(self.headers.get("Content-Length", 0)), 2000)) or b"{}")
+                ev = {k: (v if isinstance(v, (int, float, bool)) else str(v)[:100]) for k, v in ev.items() if k in ("ev", "err", "why", "ms", "spoke", "peak", "len", "ctx", "ua", "audio")}
+                with open(LOGS / "client.jsonl", "a") as f:
+                    f.write(json.dumps(dict(t=time.strftime("%F %T"), **ev)) + "\n")
+            except Exception:
+                pass
+            return self.reply(200, {"ok": True})
         try:
             body = json.loads(self.rfile.read(min(int(self.headers.get("Content-Length", 0)), 200_000)) or b"{}")
             mode = body.get("mode") if body.get("mode") in TASKS else "turn"

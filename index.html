@@ -845,44 +845,54 @@ async function teacher(mode){
     const en=String(v.teacher||"").trim();if(!en)throw {msg:"先生から返事が来ませんでした"};
     talk.msgs.push({r:"t",en,ja:String(v.teacher_ja||"")});tsave();renderSub();
     lastAudio=v.audio||"";lastLine=en;
-    tstate("speak","先生が話しています");
-    await playLine(lastAudio,en);
+    tstate("speak","先生が話しています");tlogEv("speak",{audio:!!lastAudio});
+    await playLine(lastAudio,en);tlogEv("spoke");
     tbusy=false;if(call)listen();
   }catch(e){tbusy=false;if(!call)return;tend(false);tstate("idle",(e&&e.msg||"つながりませんでした")+"。「話しはじめる」でもう一度")}
 }
+function tlogEv(ev,extra){try{fetch(TALK_API+"/api/log",{method:"POST",headers:{"Content-Type":"application/json","X-Pass":tpass()},body:JSON.stringify(Object.assign({ev},extra||{}))}).catch(()=>{})}catch(e){}}
+/* the mic stays open for the whole call: iOS may refuse a new mic outside a tap */
 async function openMic(){
+  if(mic&&mic.stream.getAudioTracks().some(t=>t.readyState==="live"))return mic;
   const stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}});
-  if(actx&&actx.state==="suspended")await actx.resume().catch(()=>{});
   const src=actx.createMediaStreamSource(stream),an=actx.createAnalyser();an.fftSize=1024;src.connect(an);
-  return {stream,an,buf:new Float32Array(an.fftSize)};
+  mic={stream,an,buf:new Float32Array(an.fftSize)};return mic;
 }
-function closeMic(){if(vad){clearInterval(vad.timer);vad=null}if(mic){mic.stream.getTracks().forEach(t=>t.stop());mic=null}}
+function stopVad(){if(vad){clearInterval(vad.timer);vad=null}}
+function closeMic(){stopVad();if(mic){mic.stream.getTracks().forEach(t=>t.stop());mic=null}}
 async function listen(){
-  closeMic();
-  try{mic=await openMic()}catch(e){tend(false);tstate("idle","マイクが使えません。設定でマイクを許可してください");return}
-  const mr=new MediaRecorder(mic.stream),chunks=[];mr.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data)};mr.start();
-  tstate("listen","どうぞ話してください");
-  const t0=Date.now();let floor=0,nf=0,talking=false,spoke=0,quiet=0,last=Date.now();
-  const finish=()=>{if(!vad)return;clearInterval(vad.timer);vad=null;mr.onstop=()=>{closeMic();heard(chunks,mr.mimeType)};mr.stop()};
+  stopVad();
+  try{await openMic()}catch(e){tlogEv("mic_fail",{err:String(e&&e.name)});askTap();return}
+  if(actx.state!=="running")await actx.resume().catch(()=>{});
+  let mr;try{mr=new MediaRecorder(mic.stream)}catch(e){tlogEv("rec_fail",{err:String(e&&e.name)});askTap();return}
+  const chunks=[];mr.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data)};mr.start(250);
+  tstate("listen","どうぞ話してください");tlogEv("listen",{ctx:actx.state});
+  const t0=Date.now();let floor=0,nf=0,talking=false,spoke=0,quiet=0,last=Date.now(),peak=0;
+  const finish=why=>{if(!vad)return;stopVad();tlogEv("finish",{why,ms:Date.now()-t0,spoke,peak:+peak.toFixed(4)});mr.onstop=()=>heard(chunks,mr.mimeType);try{mr.stop()}catch(e){heard(chunks,mr.mimeType)}};
   vad={finish,timer:setInterval(()=>{
     if(!mic)return;mic.an.getFloatTimeDomainData(mic.buf);let s=0;for(const x of mic.buf)s+=x*x;const rms=Math.sqrt(s/mic.buf.length);
-    const now=Date.now(),dt=now-last;last=now;
-    if(now-t0<350){floor+=rms;nf++;return}
-    const thr=Math.max(0.012,(nf?floor/nf:0)*2.8);
+    const now=Date.now(),dt=now-last;last=now;if(rms>peak)peak=rms;
+    if(now-t0<300){floor+=rms;nf++;return}
+    const thr=Math.min(0.03,Math.max(0.008,(nf?floor/nf:0)*2.5));
     if(rms>thr){if(!talking){talking=true;tstate("heard","聞いています…")}spoke+=dt;quiet=0}
     else if(talking){quiet+=dt}
-    if(talking&&spoke>350&&quiet>1300)finish();
-    else if(now-t0>30000)finish();
-    else if(!talking&&now-t0>25000){finish()}
+    if(talking&&spoke>300&&quiet>1300)finish("pause");
+    else if(now-t0>30000)finish("max");
   },60)};
+}
+function askTap(){
+  tstate("listen","マイクを押して話してください");
+  const b=h("button",{class:"btn pri big",type:"button",onclick:async()=>{$("thelp").textContent="";mic=null;listen()}},"🎤 タップして話す");
+  $("thelp").replaceChildren(b);
 }
 async function heard(chunks,type){
   if(!call)return;
   tstate("think","聞き取っています…");
   let text="";
-  try{if(!asrP||asrPct<100){tstate("think","準備中…（初回のみ）")}text=await transcribe(new Blob(chunks,{type:type||"audio/mp4"}))}catch(e){}
+  try{if(!asrP||asrPct<100){tstate("think","準備中…（初回のみ）")}text=await transcribe(new Blob(chunks,{type:type||"audio/mp4"}))}catch(e){tlogEv("asr_fail",{err:String(e&&(e.name||e.message)).slice(0,80)})}
   if(!call)return;
   text=text.replace(/\s+/g," ").trim();
+  tlogEv("asr",{len:text.length});
   if(!text||text.length<2){tstate("listen","聞き取れませんでした。もう一度どうぞ");setTimeout(()=>{if(call)listen()},900);return}
   talk.msgs.push({r:"u",en:text});tsave();renderSub();
   teacher("turn");
@@ -898,7 +908,8 @@ async function tstart(){
   if(!actx){const AC=window.AudioContext||window.webkitAudioContext;actx=new AC()}
   actx.resume().catch(()=>{});
   try{tAudio.src=silentWav();tAudio.play().catch(()=>{})}catch(e){}
-  try{const st=await navigator.mediaDevices.getUserMedia({audio:true});st.getTracks().forEach(t=>t.stop())}catch(e){tstate("idle","マイクを許可してください");return}
+  try{mic=null;await openMic()}catch(e){tlogEv("mic_fail_start",{err:String(e&&e.name)});tstate("idle","マイクを許可してください");return}
+  tlogEv("start",{ua:navigator.userAgent.slice(0,80),ctx:actx.state});
   call=true;camOn();$("t-go").textContent="終わる（ふりかえり）";$("t-go").classList.add("stop");$("trev").textContent="";$("thelp").textContent="";
   loadASR().catch(()=>{});
   const last=talk.msgs[talk.msgs.length-1];
@@ -928,7 +939,7 @@ for(const [k,n] of [["emma","Emma先生（女性）"],["jack","Jack先生（男�
 $("t-cam").addEventListener("click",()=>{talk.cam=!talk.cam;tsave();$("t-cam").setAttribute("aria-pressed",String(talk.cam));if(!talk.cam)camOff();else if(call)camOn()});
 $("t-go").addEventListener("click",()=>{if(call)tend(true);else tstart()});
 $("t-done").addEventListener("click",()=>{if(vad)vad.finish()});
-$("t-again").addEventListener("click",async()=>{if(!lastLine||tbusy)return;if(call&&vad){clearInterval(vad.timer);vad=null;closeMic()}tstate("speak","先生が話しています");await playLine(lastAudio,lastLine);if(call)listen();else tstate("idle","「話しはじめる」で続きから")});
+$("t-again").addEventListener("click",async()=>{if(!lastLine||tbusy)return;if(call&&vad)stopVad();tstate("speak","先生が話しています");await playLine(lastAudio,lastLine);if(call)listen();else tstate("idle","「話しはじめる」で続きから")});
 $("t-hint").addEventListener("click",thint);
 $("t-sub").addEventListener("click",()=>{talk.sub=!talk.sub;tsave();renderSub()});
 $("t-restart").addEventListener("click",()=>{if(call)tend(false);talk.msgs=[];tsave();lastLine="";lastAudio="";renderTalk();$("trev").textContent="";$("thelp").textContent="";tstate("idle","「話しはじめる」を押すと先生から話しかけてきます")});
@@ -966,7 +977,7 @@ $("addform").addEventListener("submit",e=>{
 function addOwn(jp,en){if(!en)return;if(all().some(p=>p.en.toLowerCase()===en.toLowerCase())){toast("もう入っています");return}store.custom.push({id:"c"+Date.now(),jp,en,pat:""});save();renderProgress();toast("フレーズ帳に追加しました")}
 function renderAll(){renderProgress();renderList();if(!$("v-practice").hidden){buildDeck();renderCard()}}
 
-const BUILD="2026-12-17-video";
+const BUILD="2026-12-17-callfix";
 fetch("version.txt?t="+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.text():"").then(v=>{v=v.trim();if(v&&v!==BUILD&&!location.search.includes(encodeURIComponent(v)))location.replace(location.pathname+"?v="+encodeURIComponent(v))}).catch(()=>{});
 loadLocal();applySettings();loadVoices();
 if("speechSynthesis" in window)speechSynthesis.addEventListener?.("voiceschanged",()=>{loadVoices();applySettings()});
