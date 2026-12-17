@@ -107,13 +107,23 @@ TASKS = {
     "start": 'Start the lesson: greet him briefly and open the theme with one easy question. Return {"teacher":"English line","teacher_ja":"natural Japanese translation","fix":null}.',
     "turn": 'Write your next turn. Return {"teacher":"English line","teacher_ja":"natural Japanese translation","fix":null or {"better":"natural English for his LAST message","ja":"short Japanese note"}}.',
     "hint": 'He does not know what to say next. Suggest 2 easy replies to your last line, using his phrase book when it fits. Return {"options":[{"en":"...","ja":"Japanese meaning"},{"en":"...","ja":"..."}]}.',
-    "review": 'The lesson is over. In Japanese, write one short sentence on what he did well, then up to 3 useful English phrases from this talk he should remember (prefer natural versions of what he tried to say). Return {"good":"Japanese sentence","phrases":[{"en":"...","ja":"Japanese meaning"}]}.',
+    "review": 'The lesson is over. In Japanese, write one short sentence on what he did well. Then, for EVERY numbered Learner line in order (#1, #2, ...), write the answer he should have given to the teacher line just before it: natural, simple English close to what he meant (if his answer was already natural, keep it as is or nearly), its Japanese meaning, ok=true if his answer was already fine, and a short Japanese note (under 30 characters) on what to change, or "" if ok. Then up to 3 useful English phrases from this talk he should remember. Return {"good":"Japanese sentence","turns":[{"n":1,"better":"...","ja":"...","ok":true,"note":""}],"phrases":[{"en":"...","ja":"Japanese meaning"}]}.',
 }
 
 
 def ask_claude(topic, msgs, mode, name="Emma", who="tokutake"):
     task = to_she(TASKS[mode]) if LEARNERS.get(who, LEARNERS["tokutake"])[1] else TASKS[mode]
-    talk = "\n".join(("Teacher: " if m.get("r") == "t" else "Learner: ") + str(m.get("en", ""))[:400] for m in msgs[-30:])
+    if mode == "review":  # 振り返りは生徒の発言に番号をふり、1つずつ答え方を返してもらう
+        lines, n = [], 0
+        for m in msgs[-60:]:
+            if m.get("r") == "t":
+                lines.append("Teacher: " + str(m.get("en", ""))[:400])
+            else:
+                n += 1
+                lines.append(f"Learner #{n}: " + str(m.get("en", ""))[:400])
+        talk = "\n".join(lines)
+    else:
+        talk = "\n".join(("Teacher: " if m.get("r") == "t" else "Learner: ") + str(m.get("en", ""))[:400] for m in msgs[-30:])
     user = f"Lesson theme: {TOPICS.get(topic, TOPICS['free'])}\n\nConversation so far:\n{talk or '(nothing yet)'}\n\n{task}"
     tok = subprocess.run(["/usr/bin/security", "find-generic-password", "-s", "wavos-claude-oauth-token", "-w"],
                          capture_output=True, text=True).stdout.strip()

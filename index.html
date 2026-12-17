@@ -156,6 +156,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .tbox{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:8px}
 .tbox .opt{border:1px solid var(--line);border-radius:12px;padding:10px 12px}
 .tbox .opt .en{font-weight:700}
+.tbox .rv{display:flex;flex-direction:column;gap:4px}.rv-l{font-size:12px;font-weight:700;color:var(--muted);margin-top:4px}.rv-me{color:var(--fg)}.rv-good{color:var(--accent,#1e3a6e)}.rv-note{color:#c0392b}
 .tbox .pl{display:flex;gap:8px;align-items:center}
 .trow{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
 .tin input{flex:1;font-size:16px;border:1px solid var(--line);border-radius:12px;padding:12px;background:var(--surface);color:var(--fg)}
@@ -1068,8 +1069,19 @@ async function treview(){
   const box=h("div",{class:"tbox"},h("b",{},"振り返りを作っています…"));$("trev").replaceChildren(box);
   try{const r=await fetch(TALK_API+"/api/turn",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({topic:talk.topic,mode:"review",teacher:talk.teacher,learner:PERSON,msgs:talk.msgs})});const v=await r.json();
     box.replaceChildren(h("b",{},"振り返り"),h("div",{},String(v.good||"")));
-    const fixes=talk.msgs.filter(m=>m.r==="u"&&m.fix&&m.fix.better).slice(-5);
-    if(fixes.length){box.append(h("b",{},"言い直してもらったところ"));for(const m of fixes)box.append(h("div",{class:"opt"},h("div",{class:"tja",lang:"en"},"あなた："+m.en),h("div",{class:"pl"},h("button",{class:"ib play sm","aria-label":"発音を聞く",html:ICON.play,onclick:()=>say(m.fix.better)}),h("div",{class:"en",lang:"en"},m.fix.better)),m.fix.ja?h("div",{class:"tja"},m.fix.ja):""))}
+    /* 先生が何と聞いたか・何と答えたか・何と答えるとよいか を会話の順に */
+    const rm=talk.msgs.slice(-60),turns=Array.isArray(v.turns)?v.turns:[];let n=0,last=null;
+    const pl=(t,cls)=>h("div",{class:"pl"},h("button",{class:"ib play sm","aria-label":"発音を聞く",html:ICON.play,onclick:()=>say(t)}),h("div",{class:cls,lang:"en"},t));
+    const items=[];
+    for(const m of rm){if(m.r==="t"){last=m;continue}
+      const t=turns.find(x=>Number(x.n)===n+1)||turns[n]||{};n++;
+      const better=String(t.better||(m.fix&&m.fix.better)||"");
+      items.push(h("div",{class:"opt rv"},
+        h("div",{class:"rv-l"},"先生"),last?pl(String(last.en||""),"en"):h("div",{},"（はじめの一言）"),last&&last.ja?h("div",{class:"tja"},last.ja):"",
+        h("div",{class:"rv-l"},"あなた"),h("div",{class:"rv-me",lang:"en"},m.en),
+        h("div",{class:"rv-l"},t.ok?"このままでOK":"こう答えるとよい"),better?pl(better,"en rv-good"):"",t.ja?h("div",{class:"tja"},String(t.ja)):"",t.note?h("div",{class:"tja rv-note"},String(t.note)):""));
+      last=null}
+    if(items.length){box.append(h("b",{},"会話の流れ"),...items)}
     box.append(h("b",{},"覚えたいフレーズ"));
     for(const o of (v.phrases||[]).slice(0,3))box.append(h("div",{class:"opt"},h("div",{class:"pl"},h("button",{class:"ib play sm","aria-label":"発音を聞く",html:ICON.play,onclick:()=>say(String(o.en||""))}),h("div",{class:"en",lang:"en"},String(o.en||""))),h("div",{class:"tja"},String(o.ja||"")),h("div",{class:"trow"},h("button",{class:"chip",type:"button",onclick:e=>{addOwn(String(o.ja||""),String(o.en||""));e.currentTarget.textContent="追加しました";e.currentTarget.disabled=true}},"フレーズ帳に追加"))));
   }catch(e){box.replaceChildren(h("b",{},"振り返りを作れませんでした"))}
@@ -1127,7 +1139,7 @@ $("addform").addEventListener("submit",e=>{
 function addOwn(jp,en){if(!en)return;if(all().some(p=>p.en.toLowerCase()===en.toLowerCase())){toast("もう入っています");return}store.custom.push({id:"c"+Date.now(),jp,en,pat:""});save();renderProgress();toast("フレーズ帳に追加しました")}
 function renderAll(){renderProgress();renderList();if(!$("v-practice").hidden){buildDeck();renderCard()}}
 
-const BUILD="2026-12-17-reina";
+const BUILD="2026-12-17-review3";
 fetch("version.txt?t="+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.text():"").then(v=>{v=v.trim();if(v&&v!==BUILD&&!location.search.includes(encodeURIComponent(v)))location.replace(location.pathname+"?v="+encodeURIComponent(v))}).catch(()=>{});
 loadLocal();applySettings();loadVoices();
 if(all().some(p=>store.mastered[p.id]))pmode="pick";syncP();
