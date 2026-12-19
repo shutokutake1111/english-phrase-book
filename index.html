@@ -900,6 +900,7 @@ const TTOPICS=[["kaeshi","返しの型"],["free","フリートーク"],["intro",
 const TKEY=PERSON==="tokutake"?"talk-v1":"talk-v1-"+PERSON;
 let talk={topic:"free",msgs:[],sub:false,teacher:"emma",cam:true};
 try{const s=JSON.parse(localStorage.getItem(TKEY)||"null");if(s&&Array.isArray(s.msgs))talk=Object.assign(talk,s)}catch(e){}
+talk.slow=false; /* 開き直したら普通の速さから */
 const tsave=()=>{try{localStorage.setItem(TKEY,JSON.stringify({topic:talk.topic,msgs:talk.msgs.slice(-60),sub:talk.sub,teacher:talk.teacher,cam:talk.cam,slow:!!talk.slow,done:!!talk.done}))}catch(e){}};
 const tAudio=new Audio();tAudio.playsInline=true;
 const TEACH={
@@ -1044,6 +1045,8 @@ async function heard(chunks,type){
 }
 function tend(review){
   call=false;closeMic();camOff();mouth(0);try{tAudio.pause()}catch(e){}try{speechSynthesis.cancel()}catch(e){}
+  /* ゆっくりはその会話だけ。終えたら普通の速さに戻す */
+  talk.slow=false;tsave();
   $("t-go").textContent="話しはじめる";$("t-go").classList.remove("stop");
   tstate("idle",review?"おつかれさまでした":"「話しはじめる」で続きから");
   if(review){talk.done=true;tsave();treview()}
@@ -1145,7 +1148,7 @@ $("addform").addEventListener("submit",e=>{
 function addOwn(jp,en){if(!en)return;if(all().some(p=>p.en.toLowerCase()===en.toLowerCase())){toast("もう入っています");return}store.custom.push({id:"c"+Date.now(),jp,en,pat:""});save();renderProgress();toast("フレーズ帳に追加しました")}
 function renderAll(){renderProgress();renderList();if(!$("v-practice").hidden){buildDeck();renderCard()}}
 
-const BUILD="2026-12-17-alts";
+const BUILD="2026-12-19-slowreset";
 fetch("version.txt?t="+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.text():"").then(v=>{v=v.trim();if(v&&v!==BUILD&&!location.search.includes(encodeURIComponent(v)))location.replace(location.pathname+"?v="+encodeURIComponent(v))}).catch(()=>{});
 loadLocal();applySettings();loadVoices();
 if(all().some(p=>store.mastered[p.id]))pmode="pick";syncP();
